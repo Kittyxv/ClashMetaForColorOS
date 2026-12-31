@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 对话框窗口背景：大圆角，四周留 16dp 与 AppCompat 默认一致 -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetLeft="16dp"
+    android:insetTop="16dp"
+    android:insetRight="16dp"
+    android:insetBottom="16dp">
+    <shape android:shape="rectangle">
+        <solid android:color="?attr/colorSurface" />
+        <corners android:radius="@dimen/dialog_corner_radius" />
+    </shape>
+</inset>

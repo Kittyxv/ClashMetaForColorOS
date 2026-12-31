@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 兜底卡片占比条的前景：按 ImageView level 从左裁出下载占比，颜色由 ColorFilter 设为主题色 -->
+<clip xmlns:android="http://schemas.android.com/apk/res/android"
+    android:clipOrientation="horizontal"
+    android:gravity="start">
+    <shape android:shape="rectangle">
+        <solid android:color="@android:color/white" />
+        <corners android:radius="2dp" />
+    </shape>
+</clip>

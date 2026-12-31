@@ -1,0 +1,341 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppBottomSheetStyle" parent="Widget.Design.BottomSheet.Modal">
+        <item name="android:background">@drawable/bg_bottom_sheet</item>
+    </style>
+
+    <!-- ===================== ColorOS 流体风格：圆角对话框 ===================== -->
+    <!-- AppCompat AlertDialog 用窗口背景，MaterialAlertDialogBuilder 用 shapeAppearance，两条路都改成大圆角 -->
+    <style name="FluidAlertDialogTheme" parent="ThemeOverlay.MaterialComponents.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/bg_dialog_fluid</item>
+    </style>
+
+    <style name="ShapeAppearance.Fluid.Dialog" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/dialog_corner_radius</item>
+    </style>
+
+    <style name="FluidMaterialAlertDialog" parent="MaterialAlertDialog.MaterialComponents">
+        <item name="shapeAppearance">@style/ShapeAppearance.Fluid.Dialog</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Fluid.Dialog</item>
+    </style>
+
+    <style name="FluidMaterialAlertDialogTheme" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="alertDialogStyle">@style/FluidMaterialAlertDialog</item>
+    </style>
+
+    <style name="AppFullScreenDialogLightBase" parent="Theme.MaterialComponents.Light.Dialog">
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowFullscreen">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="paddingRightSystemWindowInsets">false</item>
+        <item name="paddingBottomSystemWindowInsets">false</item>
+        <item name="paddingLeftSystemWindowInsets">false</item>
+
+        <item name="colorPrimary">@color/color_clash_light</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorControlNormal">@android:color/black</item>
+        <item name="colorClashStopped">@color/color_light_clash_stopped</item>
+        <item name="colorControlDisabled">@color/color_light_control_disabled</item>
+
+        <item name="colorPrimaryDark">?attr/colorPrimary</item>
+        <item name="colorSecondary">?attr/colorPrimary</item>
+        <item name="colorOnSecondary">?attr/colorOnPrimary</item>
+        <item name="colorControlActivated">?attr/colorPrimary</item>
+        <item name="android:textColor">?attr/colorControlNormal</item>
+        <item name="android:windowBackground">@color/color_light_background</item>
+
+        <item name="alertDialogTheme">@style/FluidAlertDialogTheme</item>
+        <item name="materialAlertDialogTheme">@style/FluidMaterialAlertDialogTheme</item>
+    </style>
+
+    <style name="AppFullScreenDialogDarkBase" parent="Theme.MaterialComponents.Dialog">
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowFullscreen">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="paddingRightSystemWindowInsets">false</item>
+        <item name="paddingBottomSystemWindowInsets">false</item>
+        <item name="paddingLeftSystemWindowInsets">false</item>
+
+        <item name="colorPrimary">@color/color_clash_dark</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorSurface">@color/color_dark_surface</item>
+        <item name="colorControlDisabled">@color/color_dark_control_disabled</item>
+        <item name="android:windowBackground">@color/color_dark_background</item>
+
+        <item name="colorPrimaryDark">?attr/colorPrimary</item>
+        <item name="colorSecondary">?attr/colorPrimary</item>
+        <item name="colorOnSecondary">?attr/colorOnPrimary</item>
+        <item name="colorControlActivated">?attr/colorPrimary</item>
+        <item name="colorClashStopped">?attr/colorSurface</item>
+        <item name="android:textColor">?attr/colorControlNormal</item>
+
+        <item name="alertDialogTheme">@style/FluidAlertDialogTheme</item>
+        <item name="materialAlertDialogTheme">@style/FluidMaterialAlertDialogTheme</item>
+    </style>
+
+    <style name="AppFullScreenDialogLight" parent="AppFullScreenDialogLightBase">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/color_system_ui_overlay</item>
+    </style>
+
+    <style name="AppFullScreenDialogDark" parent="AppFullScreenDialogDarkBase">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <style name="AppBottomSheetDialogLightBase" parent="Theme.MaterialComponents.Light.BottomSheetDialog">
+        <item name="android:windowIsFloating">false</item>
+        <item name="paddingRightSystemWindowInsets">false</item>
+        <item name="paddingBottomSystemWindowInsets">false</item>
+        <item name="paddingLeftSystemWindowInsets">false</item>
+
+        <item name="colorPrimary">@color/color_clash_light</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorControlNormal">@android:color/black</item>
+        <item name="colorClashStopped">@color/color_light_clash_stopped</item>
+        <item name="colorControlDisabled">@color/color_light_control_disabled</item>
+
+        <item name="colorPrimaryDark">?attr/colorPrimary</item>
+        <item name="colorSecondary">?attr/colorPrimary</item>
+        <item name="colorOnSecondary">?attr/colorOnPrimary</item>
+        <item name="colorControlActivated">?attr/colorPrimary</item>
+        <item name="android:textColor">?attr/colorControlNormal</item>
+
+        <item name="bottomSheetStyle">@style/AppBottomSheetStyle</item>
+
+        <item name="alertDialogTheme">@style/FluidAlertDialogTheme</item>
+        <item name="materialAlertDialogTheme">@style/FluidMaterialAlertDialogTheme</item>
+    </style>
+
+    <style name="AppBottomSheetDialogDarkBase" parent="Theme.MaterialComponents.BottomSheetDialog">
+        <item name="android:windowIsFloating">false</item>
+        <item name="paddingRightSystemWindowInsets">false</item>
+        <item name="paddingBottomSystemWindowInsets">false</item>
+        <item name="paddingLeftSystemWindowInsets">false</item>
+
+        <item name="colorPrimary">@color/color_clash_dark</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorSurface">@color/color_dark_surface</item>
+        <item name="colorControlDisabled">@color/color_dark_control_disabled</item>
+
+        <item name="colorPrimaryDark">?attr/colorPrimary</item>
+        <item name="colorSecondary">?attr/colorPrimary</item>
+        <item name="colorOnSecondary">?attr/colorOnPrimary</item>
+        <item name="colorControlActivated">?attr/colorPrimary</item>
+        <item name="colorClashStopped">?attr/colorSurface</item>
+        <item name="android:textColor">?attr/colorControlNormal</item>
+
+        <item name="bottomSheetStyle">@style/AppBottomSheetStyle</item>
+
+        <item name="alertDialogTheme">@style/FluidAlertDialogTheme</item>
+        <item name="materialAlertDialogTheme">@style/FluidMaterialAlertDialogTheme</item>
+    </style>
+
+    <style name="AppBottomSheetDialogLight" parent="AppBottomSheetDialogLightBase">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/color_system_ui_overlay</item>
+    </style>
+
+    <style name="AppBottomSheetDialogDark" parent="AppBottomSheetDialogDarkBase">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <style name="AppThemeLightBase" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="android:windowBackground">@color/color_light_background</item>
+        <item name="android:ambientShadowAlpha">0.08</item>
+        <item name="android:spotShadowAlpha">0.08</item>
+
+        <item name="colorPrimary">@color/color_clash_light</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorControlNormal">@android:color/black</item>
+        <item name="colorClashStopped">@color/color_light_clash_stopped</item>
+        <item name="colorControlDisabled">@color/color_light_control_disabled</item>
+
+        <item name="colorPrimaryDark">?attr/colorPrimary</item>
+        <item name="colorSecondary">?attr/colorPrimary</item>
+        <item name="colorOnSecondary">?attr/colorOnPrimary</item>
+        <item name="colorControlActivated">?attr/colorPrimary</item>
+        <item name="colorLogo">?attr/colorControlActivated</item>
+        <item name="android:textColor">?attr/colorControlNormal</item>
+
+        <item name="bottomSheetDialogTheme">@style/AppBottomSheetDialogLight</item>
+        <item name="fullScreenDialogTheme">@style/AppFullScreenDialogLight</item>
+
+        <item name="alertDialogTheme">@style/FluidAlertDialogTheme</item>
+        <item name="materialAlertDialogTheme">@style/FluidMaterialAlertDialogTheme</item>
+    </style>
+
+    <style name="AppThemeDarkBase" parent="Theme.MaterialComponents.NoActionBar">
+        <item name="android:windowBackground">@color/color_dark_background</item>
+        <item name="android:ambientShadowAlpha">0.08</item>
+        <item name="android:spotShadowAlpha">0.08</item>
+
+        <item name="colorPrimary">@color/color_clash_dark</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorSurface">@color/color_dark_surface</item>
+        <item name="colorControlNormal">@android:color/white</item>
+        <item name="colorControlDisabled">@color/color_dark_control_disabled</item>
+
+        <item name="colorPrimaryDark">?attr/colorPrimary</item>
+        <item name="colorSecondary">?attr/colorPrimary</item>
+        <item name="colorOnSecondary">?attr/colorOnPrimary</item>
+        <item name="colorControlActivated">?attr/colorPrimary</item>
+        <item name="colorClashStopped">?attr/colorSurface</item>
+        <item name="colorLogo">?attr/colorControlNormal</item>
+        <item name="android:textColor">?attr/colorControlNormal</item>
+
+        <item name="bottomSheetDialogTheme">@style/AppBottomSheetDialogDark</item>
+        <item name="fullScreenDialogTheme">@style/AppFullScreenDialogDark</item>
+
+        <item name="alertDialogTheme">@style/FluidAlertDialogTheme</item>
+        <item name="materialAlertDialogTheme">@style/FluidMaterialAlertDialogTheme</item>
+    </style>
+
+    <style name="AppThemeLight" parent="AppThemeLightBase">
+        <item name="android:statusBarColor">@color/color_system_ui_overlay</item>
+        <item name="android:navigationBarColor">@color/color_system_ui_overlay</item>
+    </style>
+
+    <style name="AppThemeDark" parent="AppThemeDarkBase">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <!-- ===================== 主题色叠加层 ===================== -->
+    <!-- 由 AccentColor.applyTo() 在明暗主题之后叠加到 Activity 主题上，原版界面随之取色；「原版配色」不叠加 -->
+
+    <!-- 「跟随壁纸」的实际取色在 values-v31/themes.xml；Android 12 以下不提供该选项，这里留空只为让资源在所有版本都存在 -->
+    <style name="FluidAccentOverlaySystemLight" />
+
+    <style name="FluidAccentOverlaySystemDark" />
+
+    <style name="FluidAccentOverlayBlueLight">
+        <item name="colorPrimary">@color/fluid_accent_blue</item>
+        <item name="colorPrimaryDark">@color/fluid_accent_blue</item>
+        <item name="colorSecondary">@color/fluid_accent_blue</item>
+        <item name="colorControlActivated">@color/fluid_accent_blue</item>
+        <item name="colorAccent">@color/fluid_accent_blue</item>
+        <item name="android:colorAccent">@color/fluid_accent_blue</item>
+    </style>
+
+    <style name="FluidAccentOverlayBlueDark">
+        <item name="colorPrimary">@color/fluid_accent_blue_dark</item>
+        <item name="colorPrimaryDark">@color/fluid_accent_blue_dark</item>
+        <item name="colorSecondary">@color/fluid_accent_blue_dark</item>
+        <item name="colorControlActivated">@color/fluid_accent_blue_dark</item>
+        <item name="colorAccent">@color/fluid_accent_blue_dark</item>
+        <item name="android:colorAccent">@color/fluid_accent_blue_dark</item>
+    </style>
+
+    <style name="FluidAccentOverlayCyanLight">
+        <item name="colorPrimary">@color/fluid_accent_cyan</item>
+        <item name="colorPrimaryDark">@color/fluid_accent_cyan</item>
+        <item name="colorSecondary">@color/fluid_accent_cyan</item>
+        <item name="colorControlActivated">@color/fluid_accent_cyan</item>
+        <item name="colorAccent">@color/fluid_accent_cyan</item>
+        <item name="android:colorAccent">@color/fluid_accent_cyan</item>
+    </style>
+
+    <style name="FluidAccentOverlayCyanDark">
+        <item name="colorPrimary">@color/fluid_accent_cyan_dark</item>
+        <item name="colorPrimaryDark">@color/fluid_accent_cyan_dark</item>
+        <item name="colorSecondary">@color/fluid_accent_cyan_dark</item>
+        <item name="colorControlActivated">@color/fluid_accent_cyan_dark</item>
+        <item name="colorAccent">@color/fluid_accent_cyan_dark</item>
+        <item name="android:colorAccent">@color/fluid_accent_cyan_dark</item>
+    </style>
+
+    <style name="FluidAccentOverlayGreenLight">
+        <item name="colorPrimary">@color/fluid_accent_green</item>
+        <item name="colorPrimaryDark">@color/fluid_accent_green</item>
+        <item name="colorSecondary">@color/fluid_accent_green</item>
+        <item name="colorControlActivated">@color/fluid_accent_green</item>
+        <item name="colorAccent">@color/fluid_accent_green</item>
+        <item name="android:colorAccent">@color/fluid_accent_green</item>
+    </style>
+
+    <style name="FluidAccentOverlayGreenDark">
+        <item name="colorPrimary">@color/fluid_accent_green_dark</item>
+        <item name="colorPrimaryDark">@color/fluid_accent_green_dark</item>
+        <item name="colorSecondary">@color/fluid_accent_green_dark</item>
+        <item name="colorControlActivated">@color/fluid_accent_green_dark</item>
+        <item name="colorAccent">@color/fluid_accent_green_dark</item>
+        <item name="android:colorAccent">@color/fluid_accent_green_dark</item>
+    </style>
+
+    <style name="FluidAccentOverlayGoldLight">
+        <item name="colorPrimary">@color/fluid_accent_gold</item>
+        <item name="colorPrimaryDark">@color/fluid_accent_gold</item>
+        <item name="colorSecondary">@color/fluid_accent_gold</item>
+        <item name="colorControlActivated">@color/fluid_accent_gold</item>
+        <item name="colorAccent">@color/fluid_accent_gold</item>
+        <item name="android:colorAccent">@color/fluid_accent_gold</item>
+    </style>
+
+    <style name="FluidAccentOverlayGoldDark">
+        <item name="colorPrimary">@color/fluid_accent_gold_dark</item>
+        <item name="colorPrimaryDark">@color/fluid_accent_gold_dark</item>
+        <item name="colorSecondary">@color/fluid_accent_gold_dark</item>
+        <item name="colorControlActivated">@color/fluid_accent_gold_dark</item>
+        <item name="colorAccent">@color/fluid_accent_gold_dark</item>
+        <item name="android:colorAccent">@color/fluid_accent_gold_dark</item>
+    </style>
+
+    <style name="FluidAccentOverlayOrangeLight">
+        <item name="colorPrimary">@color/fluid_accent_orange</item>
+        <item name="colorPrimaryDark">@color/fluid_accent_orange</item>
+        <item name="colorSecondary">@color/fluid_accent_orange</item>
+        <item name="colorControlActivated">@color/fluid_accent_orange</item>
+        <item name="colorAccent">@color/fluid_accent_orange</item>
+        <item name="android:colorAccent">@color/fluid_accent_orange</item>
+    </style>
+
+    <style name="FluidAccentOverlayOrangeDark">
+        <item name="colorPrimary">@color/fluid_accent_orange_dark</item>
+        <item name="colorPrimaryDark">@color/fluid_accent_orange_dark</item>
+        <item name="colorSecondary">@color/fluid_accent_orange_dark</item>
+        <item name="colorControlActivated">@color/fluid_accent_orange_dark</item>
+        <item name="colorAccent">@color/fluid_accent_orange_dark</item>
+        <item name="android:colorAccent">@color/fluid_accent_orange_dark</item>
+    </style>
+
+    <style name="FluidAccentOverlayPinkLight">
+        <item name="colorPrimary">@color/fluid_accent_pink</item>
+        <item name="colorPrimaryDark">@color/fluid_accent_pink</item>
+        <item name="colorSecondary">@color/fluid_accent_pink</item>
+        <item name="colorControlActivated">@color/fluid_accent_pink</item>
+        <item name="colorAccent">@color/fluid_accent_pink</item>
+        <item name="android:colorAccent">@color/fluid_accent_pink</item>
+    </style>
+
+    <style name="FluidAccentOverlayPinkDark">
+        <item name="colorPrimary">@color/fluid_accent_pink_dark</item>
+        <item name="colorPrimaryDark">@color/fluid_accent_pink_dark</item>
+        <item name="colorSecondary">@color/fluid_accent_pink_dark</item>
+        <item name="colorControlActivated">@color/fluid_accent_pink_dark</item>
+        <item name="colorAccent">@color/fluid_accent_pink_dark</item>
+        <item name="android:colorAccent">@color/fluid_accent_pink_dark</item>
+    </style>
+
+    <style name="FluidAccentOverlayPurpleLight">
+        <item name="colorPrimary">@color/fluid_accent_purple</item>
+        <item name="colorPrimaryDark">@color/fluid_accent_purple</item>
+        <item name="colorSecondary">@color/fluid_accent_purple</item>
+        <item name="colorControlActivated">@color/fluid_accent_purple</item>
+        <item name="colorAccent">@color/fluid_accent_purple</item>
+        <item name="android:colorAccent">@color/fluid_accent_purple</item>
+    </style>
+
+    <style name="FluidAccentOverlayPurpleDark">
+        <item name="colorPrimary">@color/fluid_accent_purple_dark</item>
+        <item name="colorPrimaryDark">@color/fluid_accent_purple_dark</item>
+        <item name="colorSecondary">@color/fluid_accent_purple_dark</item>
+        <item name="colorControlActivated">@color/fluid_accent_purple_dark</item>
+        <item name="colorAccent">@color/fluid_accent_purple_dark</item>
+        <item name="android:colorAccent">@color/fluid_accent_purple_dark</item>
+    </style>
+</resources>

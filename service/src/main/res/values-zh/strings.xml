@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="clash_service_status_channel">Clash 状态</string>
+    <string name="running">正在运行</string>
+    <string name="format_update_complete">更新 %s 成功</string>
+    <string name="format_update_failure">"更新 %1$s: %2$s "</string>
+    <string name="clash_meta_for_android">ClashMetaForColorOS</string>
+    <string name="profiles_and_providers">配置文件和外部资源</string>
+    <string name="configuration_yaml">配置文件.yaml</string>
+    <string name="provider_files">外部资源文件列表</string>
+    <string name="loading">载入中</string>
+    <string name="profile_process_status">配置文件处理状态</string>
+    <string name="update_successfully">更新成功</string>
+    <string name="update_failure">更新失败</string>
+    <string name="profile_updater">配置更新服务</string>
+    <string name="profile_updating">配置更新中</string>
+    <string name="profile_service_status">配置文件服务状态</string>
+    <string name="profile_process_result">配置文件处理结果</string>
+
+    <string name="fluid_cloud_no_profile">未选择配置</string>
+    <string name="fluid_cloud_upload">上传</string>
+    <string name="fluid_cloud_download">下载</string>
+    <string name="fluid_cloud_total">累计 %1$s</string>
+    <string name="fluid_cloud_badge">流体云</string>
+
+
+    <string name="fluid_cloud_speed_text">↑ %1$s/s   ↓ %2$s/s</string>
+    <string name="fluid_cloud_forwarded">已转发 %1$s</string>
+    <string name="fluid_cloud_short_idle">0K</string>
+    <string name="fluid_cloud_channel_name">流体云实时状态</string>
+    <string name="fluid_cloud_channel_desc">连接期间显示的流体云实时状态胶囊</string>
+
+
+    <string name="fluid_cloud_disconnect">断开</string>
+
+</resources>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 「跟随壁纸」：Android 12+ 系统按壁纸生成的动态配色 -->
+    <!-- 主界面状态卡片、选中项都是白字压在主色上，所以明暗两档都取能托住白字的色阶（600 / 500），
+         与原版 #1e4376 / #1976d2 的明度接近 -->
+    <style name="FluidAccentOverlaySystemLight">
+        <item name="colorPrimary">@android:color/system_accent1_600</item>
+        <item name="colorPrimaryDark">@android:color/system_accent1_600</item>
+        <item name="colorSecondary">@android:color/system_accent1_600</item>
+        <item name="colorControlActivated">@android:color/system_accent1_600</item>
+        <item name="colorAccent">@android:color/system_accent1_600</item>
+        <item name="android:colorAccent">@android:color/system_accent1_600</item>
+    </style>
+
+    <style name="FluidAccentOverlaySystemDark">
+        <item name="colorPrimary">@android:color/system_accent1_500</item>
+        <item name="colorPrimaryDark">@android:color/system_accent1_500</item>
+        <item name="colorSecondary">@android:color/system_accent1_500</item>
+        <item name="colorControlActivated">@android:color/system_accent1_500</item>
+        <item name="colorAccent">@android:color/system_accent1_500</item>
+        <item name="android:colorAccent">@android:color/system_accent1_500</item>
+    </style>
+</resources>

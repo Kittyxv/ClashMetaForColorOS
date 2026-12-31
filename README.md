@@ -1,0 +1,75 @@
+# ClashMetaForColorOS
+
+基于 [ClashMetaForAndroid](https://github.com/MetaCubeX/ClashMetaForAndroid)（v2.11.39）修改的 **ColorOS 定制版**，核心是适配 ColorOS 16 / 17 的「流体云」状态栏胶囊与实时卡片，并补上主题色切换和若干界面细节优化。
+
+> 本项目是非官方修改版，与 MetaCubeX / OPPO 均无关联。
+> 遵循 **GPL-3.0** 协议开源，详见文末「许可与致谢」。
+
+---
+
+## 功能特性
+
+- **ColorOS 流体云（重点）**：走 Android 16 标准 **Live Updates** 通道，ColorOS 16/17 会把通知渲染为状态栏胶囊 + 展开卡片，无需 OPPO 商务白名单或私有 SDK。
+  - 胶囊短文案显示当前下载速率：`0K`（无流量）/ `1.2M` / `12M` / `123M`，数字最多三位、超 999 自动进位换单位，避免把状态栏其他图标挤出屏幕；
+  - 展开卡片显示配置名、`↑ 上传/s  ↓ 下载/s`、累计流量，并带「断开」按钮；
+  - 前台服务通知与原版一致（独立通知 id `nf_fluid_cloud`），流体云通知被系统回收/划掉不会影响 VPN；
+  - 需要 Android 16（API 36）及以上；首次使用要在系统里为本应用打开「实时更新 / 流体云」开关（系统默认关闭，设置页提供了直达入口）。
+- **主题色**：设置 → 应用 → 界面 → 主题色，8 个选项（跟随壁纸 + 7 个预设色），实时作用于原版界面的强调色。
+- **界面**：原版仪表盘布局基础上做了圆角化与配色调整；主页标题改为大号图标 + 图标下方应用名；设置项、添加配置列表补齐图标；删除「隐藏应用图标」「从最近任务隐藏」以及流体云调试标识等无用项。
+- **稳定性修复**：修复规则模式下打开国内应用（走 DIRECT）时 `libclash.so` 因 `panic: leaking buffer` 触发原生崩溃导致 VPN 自动断开、流体云卡住的问题——根因是 debug 变体会让 Go 构建带 `debug` tag，`sing` 的调试断言在直连写错误时直接 panic，改用 **release 构建**即可解决（详见 [COLOROS_FLUID.md](COLOROS_FLUID.md)「自动断开的根因」）。
+
+更详细的实现说明、诊断方式与改动清单见 [COLOROS_FLUID.md](COLOROS_FLUID.md)。
+
+## 下载
+
+- 到本仓库的 **Releases** 页面下载 APK：
+  - `ClashMetaForColorOS-1.0.0-arm64-v8a.apk`：绝大多数手机安装这个（体积小）；
+  - `ClashMetaForColorOS-1.0.0-universal.apk`：全架构通用包（体积大）。
+- 应用名 `ClashMetaForColorOS`，包名 `com.clashmetaforcoloros.github`，用 debug keystore 签名（与仓库内 `release.keystore` 一致）。
+- 因为包名与原版不同，这是独立应用，可与官方版共存；首次安装需重新授予 VPN / 通知权限并重新导入配置。
+
+## 从源码构建
+
+环境要求：
+
+- OpenJDK 21
+- Android SDK Platform 36、Build-Tools 36.0.0、NDK 29、CMake 3.22.1
+- Go 1.24+（编译 mihomo 原生库）
+- Gradle 8.10.2（或使用仓库内 `gradlew`）
+
+步骤：
+
+```bash
+git clone --recursive https://github.com/<你的用户名>/ClashMetaForColorOS.git
+cd ClashMetaForColorOS
+
+# local.properties（不入库）
+cat > local.properties <<'EOF'
+sdk.dir=/path/to/android-sdk
+custom.application.id=com.clashmetaforcoloros.github
+remove.suffix=true
+EOF
+
+# 注意：必须用 release 任务，不要用 Debug 任务
+./gradlew :app:assembleAlphaRelease
+```
+
+产物在 `app/build/outputs/apk/alpha/release/`。
+
+> **为什么不能用 Debug 构建**：`com.github.kr328.golang` 插件会给 debuggable 变体自动追加 Go `debug` tag，`sing` 的 `Buffer.Leak()` 调试断言会在规则模式直连连接被重置时 `panic: leaking buffer`，导致进程 SIGABRT、VPN 断开。release 构建没有这个 tag，才是可日常使用的版本。
+>
+> Geo 数据（`app/src/main/assets`）被 `.gitignore` 忽略，首次构建会由 Gradle 任务下载，也可以自行放置 `geoip.metadb` / `geosite.dat` / `ASN.mmdb` / `BundleMRS.7z`。
+
+## 已知限制
+
+- 流体云的胶囊外形、展开卡片样式、动画都由 ColorOS SystemUI 决定，应用只能提供内容与操作按钮，无法自定义外观。
+- 若机型/固件未放行 Live Updates，通知会退化为普通进度通知，不影响代理功能。
+- 只保留 Android 16+ 的 Live Updates 通道；旧系统使用深色玻璃通知卡兜底。
+- 与上游同步更新时，界面与设置文件改动较多，合并可能需要手工解决冲突。
+
+## 许可与致谢
+
+- 本项目继承上游 [ClashMetaForAndroid](https://github.com/MetaCubeX/ClashMetaForAndroid) 的 **GNU General Public License v3.0**，原始协议见 [LICENSE](LICENSE)，第三方组件声明见 [NOTICE](NOTICE)。再分发时请保留这两份文件并同样以 GPL-3.0 开源完整源码。
+- 内核：[MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo)（`core/src/foss/golang/clash` 子模块）。
+- 上游项目与所有贡献者。
+- 界面配色与部分交互参考了 [Nrfr](https://github.com/lmh-codes/Nrfr) 与 FlClash 的设计思路。

@@ -1,0 +1,546 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 主界面：FlClash 式仪表盘 + ColorOS 流体风格（大圆角卡片、主题色渐变状态卡、分组入口） -->
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <data>
+        <variable
+            name="self"
+            type="com.github.kr328.clash.design.MainDesign" />
+        <variable
+            name="clashRunning"
+            type="boolean" />
+        <variable
+            name="forwarded"
+            type="String" />
+        <variable
+            name="mode"
+            type="String" />
+        <variable
+            name="tunnelMode"
+            type="com.github.kr328.clash.core.model.TunnelState.Mode" />
+        <variable
+            name="profileName"
+            type="String" />
+        <variable
+            name="hasProviders"
+            type="boolean" />
+        <variable
+            name="uploadSpeed"
+            type="String" />
+        <variable
+            name="downloadSpeed"
+            type="String" />
+        <variable
+            name="uploadTotal"
+            type="String" />
+        <variable
+            name="downloadTotal"
+            type="String" />
+
+        <import type="android.view.View" />
+        <import type="com.github.kr328.clash.design.MainDesign.Request" />
+        <import type="com.github.kr328.clash.core.model.TunnelState.Mode" />
+    </data>
+
+    <androidx.coordinatorlayout.widget.CoordinatorLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:paddingStart="@{self.surface.insets.start}"
+        android:paddingEnd="@{self.surface.insets.end}">
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:animateLayoutChanges="true"
+                android:orientation="vertical"
+                android:paddingStart="@dimen/dashboard_padding_horizontal"
+                android:paddingEnd="@dimen/dashboard_padding_horizontal"
+                android:paddingTop="@{self.surface.insets.top}"
+                android:paddingBottom="@{(float) self.surface.insets.bottom + @dimen/dashboard_card_spacing * 2}">
+
+                <!-- 标题：大号图标 + 图标下方左对齐的应用名（自动缩放不截断） -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="start"
+                    android:orientation="vertical"
+                    android:paddingStart="4dp"
+                    android:paddingTop="10dp"
+                    android:paddingEnd="4dp"
+                    android:paddingBottom="8dp">
+
+                    <View
+                        android:id="@+id/header_logo"
+                        android:layout_width="@dimen/dashboard_logo_size"
+                        android:layout_height="@dimen/dashboard_logo_size"
+                        android:background="@drawable/ic_clash"
+                        android:importantForAccessibility="no" />
+
+                    <TextView
+                        android:id="@+id/header_title"
+                        style="@style/Widget.Fluid.Text.Headline"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:text="@string/application_name"
+                        app:autoSizeMaxTextSize="26sp"
+                        app:autoSizeMinTextSize="13sp"
+                        app:autoSizeTextType="uniform" />
+                </LinearLayout>
+
+                <!-- 运行状态：运行中为主题色渐变，已停止为普通卡片；整张卡片点击切换 -->
+                <LinearLayout
+                    android:id="@+id/status_card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_dashboard_card_clickable"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:onClick="@{() -> self.request(Request.ToggleStatus)}"
+                    android:orientation="vertical"
+                    android:paddingStart="@dimen/dashboard_status_padding"
+                    android:paddingTop="@dimen/dashboard_status_padding"
+                    android:paddingEnd="@dimen/dashboard_status_padding"
+                    android:paddingBottom="@dimen/dashboard_status_padding">
+
+                    <requestFocus />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/status_title"
+                                style="@style/Widget.Fluid.Text.StatusTitle"
+                                android:text="@{clashRunning ? @string/running : @string/stopped}" />
+
+                            <TextView
+                                android:id="@+id/status_summary"
+                                style="@style/Widget.Fluid.Text.StatusSummary"
+                                android:text="@{clashRunning ? @string/format_traffic_forwarded(forwarded) : @string/tap_to_start}" />
+                        </LinearLayout>
+
+                        <ImageView
+                            android:id="@+id/status_power"
+                            android:layout_width="@dimen/dashboard_power_size"
+                            android:layout_height="@dimen/dashboard_power_size"
+                            android:layout_marginStart="12dp"
+                            android:background="@drawable/bg_dashboard_icon"
+                            android:importantForAccessibility="no"
+                            android:padding="14dp"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_dashboard_power"
+                            app:tint="?attr/colorPrimary" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:orientation="horizontal"
+                        android:visibility="@{clashRunning ? View.VISIBLE : View.GONE}">
+
+                        <TextView
+                            style="@style/Widget.Fluid.Text.Chip"
+                            android:text="@{mode}" />
+
+                        <TextView
+                            style="@style/Widget.Fluid.Text.Chip"
+                            android:layout_marginStart="8dp"
+                            android:text="@{profileName}"
+                            android:visibility="@{profileName != null ? View.VISIBLE : View.GONE}" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- 网络速度：实时速率 + 最近 30 秒曲线 -->
+                <LinearLayout
+                    android:id="@+id/speed_card"
+                    style="@style/Widget.Fluid.DashboardCard"
+                    android:visibility="@{clashRunning ? View.VISIBLE : View.GONE}">
+
+                    <LinearLayout style="@style/Widget.Fluid.DashboardCardHeader">
+
+                        <ImageView
+                            style="@style/Widget.Fluid.DashboardCardIcon"
+                            android:src="@drawable/ic_dashboard_speed" />
+
+                        <TextView
+                            style="@style/Widget.Fluid.Text.CardTitle"
+                            android:text="@string/dashboard_network_speed" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:baselineAligned="false"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/Widget.Fluid.Text.Number"
+                                android:text="@{downloadSpeed}" />
+
+                            <LinearLayout style="@style/Widget.Fluid.DashboardLegend">
+
+                                <View
+                                    style="@style/Widget.Fluid.DashboardDot"
+                                    android:background="@drawable/bg_dashboard_dot_primary" />
+
+                                <TextView
+                                    style="@style/Widget.Fluid.Text.Caption"
+                                    android:layout_marginStart="6dp"
+                                    android:text="@string/dashboard_download" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/Widget.Fluid.Text.Number"
+                                android:text="@{uploadSpeed}" />
+
+                            <LinearLayout style="@style/Widget.Fluid.DashboardLegend">
+
+                                <View
+                                    style="@style/Widget.Fluid.DashboardDot"
+                                    android:alpha="0.45"
+                                    android:background="@drawable/bg_dashboard_dot_secondary" />
+
+                                <TextView
+                                    style="@style/Widget.Fluid.Text.Caption"
+                                    android:layout_marginStart="6dp"
+                                    android:text="@string/dashboard_upload" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <com.github.kr328.clash.design.view.SpeedChartView
+                        android:id="@+id/speed_chart"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/dashboard_chart_height"
+                        android:layout_marginTop="12dp" />
+                </LinearLayout>
+
+                <!-- 出站模式 + 流量统计：两张半宽卡片，高度对齐 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/dashboard_card_spacing"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal"
+                    android:visibility="@{clashRunning ? View.VISIBLE : View.GONE}">
+
+                    <LinearLayout
+                        android:id="@+id/mode_card"
+                        style="@style/Widget.Fluid.DashboardCard"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginTop="0dp"
+                        android:layout_weight="1"
+                        android:paddingStart="0dp"
+                        android:paddingEnd="0dp"
+                        android:paddingBottom="12dp">
+
+                        <LinearLayout
+                            style="@style/Widget.Fluid.DashboardCardHeader"
+                            android:layout_marginBottom="6dp"
+                            android:paddingStart="@dimen/dashboard_card_padding"
+                            android:paddingEnd="@dimen/dashboard_card_padding">
+
+                            <ImageView
+                                style="@style/Widget.Fluid.DashboardCardIcon"
+                                android:src="@drawable/ic_dashboard_route" />
+
+                            <TextView
+                                style="@style/Widget.Fluid.Text.CardTitle"
+                                android:text="@string/dashboard_outbound_mode" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            style="@style/Widget.Fluid.DashboardModeRow"
+                            android:onClick="@{() -> self.request(Request.SwitchRuleMode)}">
+
+                            <ImageView
+                                style="@style/Widget.Fluid.DashboardRadio"
+                                android:src="@{tunnelMode == Mode.Rule ? @drawable/ic_dashboard_radio_on : @drawable/ic_dashboard_radio_off}" />
+
+                            <TextView
+                                style="@style/Widget.Fluid.Text.ModeLabel"
+                                android:text="@string/rule_mode" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            style="@style/Widget.Fluid.DashboardModeRow"
+                            android:onClick="@{() -> self.request(Request.SwitchGlobalMode)}">
+
+                            <ImageView
+                                style="@style/Widget.Fluid.DashboardRadio"
+                                android:src="@{tunnelMode == Mode.Global ? @drawable/ic_dashboard_radio_on : @drawable/ic_dashboard_radio_off}" />
+
+                            <TextView
+                                style="@style/Widget.Fluid.Text.ModeLabel"
+                                android:text="@string/global_mode" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            style="@style/Widget.Fluid.DashboardModeRow"
+                            android:onClick="@{() -> self.request(Request.SwitchDirectMode)}">
+
+                            <ImageView
+                                style="@style/Widget.Fluid.DashboardRadio"
+                                android:src="@{tunnelMode == Mode.Direct ? @drawable/ic_dashboard_radio_on : @drawable/ic_dashboard_radio_off}" />
+
+                            <TextView
+                                style="@style/Widget.Fluid.Text.ModeLabel"
+                                android:text="@string/direct_mode" />
+                        </LinearLayout>
+
+                        <TextView
+                            style="@style/Widget.Fluid.Text.Caption"
+                            android:layout_width="match_parent"
+                            android:layout_marginTop="4dp"
+                            android:maxLines="2"
+                            android:paddingStart="@dimen/dashboard_card_padding"
+                            android:paddingEnd="@dimen/dashboard_card_padding"
+                            android:text="@string/mode_switch_tips" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/traffic_card"
+                        style="@style/Widget.Fluid.DashboardCard"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="@dimen/dashboard_card_spacing"
+                        android:layout_marginTop="0dp"
+                        android:layout_weight="1">
+
+                        <LinearLayout style="@style/Widget.Fluid.DashboardCardHeader">
+
+                            <ImageView
+                                style="@style/Widget.Fluid.DashboardCardIcon"
+                                android:src="@drawable/ic_dashboard_data_usage" />
+
+                            <TextView
+                                style="@style/Widget.Fluid.Text.CardTitle"
+                                android:text="@string/dashboard_traffic_usage" />
+                        </LinearLayout>
+
+                        <TextView
+                            style="@style/Widget.Fluid.Text.Number"
+                            android:layout_marginTop="14dp"
+                            android:text="@{forwarded}" />
+
+                        <com.github.kr328.clash.design.view.RatioBarView
+                            android:id="@+id/traffic_ratio"
+                            android:layout_width="match_parent"
+                            android:layout_height="@dimen/dashboard_ratio_height"
+                            android:layout_marginTop="12dp" />
+
+                        <LinearLayout
+                            style="@style/Widget.Fluid.DashboardLegend"
+                            android:layout_marginTop="12dp">
+
+                            <View
+                                style="@style/Widget.Fluid.DashboardDot"
+                                android:background="@drawable/bg_dashboard_dot_primary" />
+
+                            <TextView
+                                style="@style/Widget.Fluid.Text.Caption"
+                                android:layout_marginStart="6dp"
+                                android:text="@{downloadTotal}" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            style="@style/Widget.Fluid.DashboardLegend"
+                            android:layout_marginTop="6dp">
+
+                            <View
+                                style="@style/Widget.Fluid.DashboardDot"
+                                android:alpha="0.45"
+                                android:background="@drawable/bg_dashboard_dot_secondary" />
+
+                            <TextView
+                                style="@style/Widget.Fluid.Text.Caption"
+                                android:layout_marginStart="6dp"
+                                android:text="@{uploadTotal}" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- 入口：代理 / 配置 / 外部资源 -->
+                <LinearLayout
+                    android:id="@+id/entry_card"
+                    style="@style/Widget.Fluid.DashboardListCard">
+
+                    <LinearLayout
+                        style="@style/Widget.Fluid.DashboardEntry"
+                        android:onClick="@{() -> self.request(Request.OpenProxy)}"
+                        android:visibility="@{clashRunning ? View.VISIBLE : View.GONE}">
+
+                        <ImageView
+                            style="@style/Widget.Fluid.DashboardEntryIcon"
+                            android:src="@drawable/ic_baseline_apps" />
+
+                        <LinearLayout style="@style/Widget.Fluid.DashboardEntryText">
+
+                            <TextView
+                                style="@style/Widget.Fluid.Text.EntryTitle"
+                                android:text="@string/proxy" />
+
+                            <TextView
+                                style="@style/Widget.Fluid.Text.EntrySummary"
+                                android:text="@{mode}" />
+                        </LinearLayout>
+
+                        <ImageView style="@style/Widget.Fluid.DashboardChevron" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        style="@style/Widget.Fluid.DashboardEntry"
+                        android:onClick="@{() -> self.request(Request.OpenProfiles)}">
+
+                        <ImageView
+                            style="@style/Widget.Fluid.DashboardEntryIcon"
+                            android:src="@drawable/ic_baseline_view_list" />
+
+                        <LinearLayout style="@style/Widget.Fluid.DashboardEntryText">
+
+                            <TextView
+                                style="@style/Widget.Fluid.Text.EntryTitle"
+                                android:text="@string/profile" />
+
+                            <TextView
+                                style="@style/Widget.Fluid.Text.EntrySummary"
+                                android:text="@{profileName != null ? @string/format_profile_activated(profileName) : @string/not_selected}" />
+                        </LinearLayout>
+
+                        <ImageView style="@style/Widget.Fluid.DashboardChevron" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        style="@style/Widget.Fluid.DashboardEntry"
+                        android:onClick="@{() -> self.request(Request.OpenProviders)}"
+                        android:visibility="@{clashRunning &amp;&amp; hasProviders ? View.VISIBLE : View.GONE}">
+
+                        <ImageView
+                            style="@style/Widget.Fluid.DashboardEntryIcon"
+                            android:src="@drawable/ic_baseline_swap_vertical_circle" />
+
+                        <LinearLayout style="@style/Widget.Fluid.DashboardEntryText">
+
+                            <TextView
+                                style="@style/Widget.Fluid.Text.EntryTitle"
+                                android:text="@string/providers" />
+                        </LinearLayout>
+
+                        <ImageView style="@style/Widget.Fluid.DashboardChevron" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- 入口：日志 / 设置 / 帮助 / 关于 -->
+                <LinearLayout
+                    android:id="@+id/more_card"
+                    style="@style/Widget.Fluid.DashboardListCard">
+
+                    <LinearLayout
+                        style="@style/Widget.Fluid.DashboardEntry"
+                        android:onClick="@{() -> self.request(Request.OpenLogs)}">
+
+                        <ImageView
+                            style="@style/Widget.Fluid.DashboardEntryIcon"
+                            android:src="@drawable/ic_baseline_assignment" />
+
+                        <LinearLayout style="@style/Widget.Fluid.DashboardEntryText">
+
+                            <TextView
+                                style="@style/Widget.Fluid.Text.EntryTitle"
+                                android:text="@string/logs" />
+                        </LinearLayout>
+
+                        <ImageView style="@style/Widget.Fluid.DashboardChevron" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        style="@style/Widget.Fluid.DashboardEntry"
+                        android:onClick="@{() -> self.request(Request.OpenSettings)}">
+
+                        <ImageView
+                            style="@style/Widget.Fluid.DashboardEntryIcon"
+                            android:src="@drawable/ic_baseline_settings" />
+
+                        <LinearLayout style="@style/Widget.Fluid.DashboardEntryText">
+
+                            <TextView
+                                style="@style/Widget.Fluid.Text.EntryTitle"
+                                android:text="@string/settings" />
+                        </LinearLayout>
+
+                        <ImageView style="@style/Widget.Fluid.DashboardChevron" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        style="@style/Widget.Fluid.DashboardEntry"
+                        android:onClick="@{() -> self.request(Request.OpenHelp)}">
+
+                        <ImageView
+                            style="@style/Widget.Fluid.DashboardEntryIcon"
+                            android:src="@drawable/ic_baseline_help_center" />
+
+                        <LinearLayout style="@style/Widget.Fluid.DashboardEntryText">
+
+                            <TextView
+                                style="@style/Widget.Fluid.Text.EntryTitle"
+                                android:text="@string/help" />
+                        </LinearLayout>
+
+                        <ImageView style="@style/Widget.Fluid.DashboardChevron" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        style="@style/Widget.Fluid.DashboardEntry"
+                        android:onClick="@{() -> self.request(Request.OpenAbout)}">
+
+                        <ImageView
+                            style="@style/Widget.Fluid.DashboardEntryIcon"
+                            android:src="@drawable/ic_baseline_info" />
+
+                        <LinearLayout style="@style/Widget.Fluid.DashboardEntryText">
+
+                            <TextView
+                                style="@style/Widget.Fluid.Text.EntryTitle"
+                                android:text="@string/about" />
+                        </LinearLayout>
+
+                        <ImageView style="@style/Widget.Fluid.DashboardChevron" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
+    </androidx.coordinatorlayout.widget.CoordinatorLayout>
+</layout>

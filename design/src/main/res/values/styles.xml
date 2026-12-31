@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="ThemeOverlay" />
+
+    <style name="ThemeOverlay.ControlColorError">
+        <item name="colorControlNormal">@color/color_error</item>
+        <item name="android:textColor">@color/color_error</item>
+    </style>
+
+    <!-- ===================== ColorOS 流体风格：主界面仪表盘 ===================== -->
+    <!-- 文字颜色写在 View 样式里而不是 textAppearance 里：主题里的 android:textColor 会盖过 textAppearance 的颜色 -->
+    <!-- 内边距只用 paddingStart/End/Top/Bottom：paddingHorizontal/Vertical 要 Android 8.0 才生效，padding 又会盖过单边设置 -->
+
+    <style name="Widget.Fluid.Text" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="Widget.Fluid.Text.Secondary">
+        <item name="android:textColor">?android:attr/textColorSecondary</item>
+    </style>
+
+    <style name="Widget.Fluid.Text.Headline">
+        <item name="android:textSize">24sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Widget.Fluid.Text.StatusTitle">
+        <item name="android:textSize">26sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Widget.Fluid.Text.StatusSummary" parent="Widget.Fluid.Text.Secondary">
+        <item name="android:layout_marginTop">4dp</item>
+    </style>
+
+    <!-- 只出现在运行中的渐变状态卡上，固定白字 -->
+    <style name="Widget.Fluid.Text.Chip">
+        <item name="android:background">@drawable/bg_dashboard_chip</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:paddingEnd">10dp</item>
+        <item name="android:paddingTop">4dp</item>
+        <item name="android:paddingBottom">4dp</item>
+        <item name="android:textColor">@android:color/white</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <style name="Widget.Fluid.Text.CardTitle">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginStart">8dp</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Widget.Fluid.Text.Number">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Widget.Fluid.Text.Caption" parent="Widget.Fluid.Text.Secondary">
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <style name="Widget.Fluid.Text.ModeLabel">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginStart">10dp</item>
+    </style>
+
+    <style name="Widget.Fluid.Text.EntryTitle">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <style name="Widget.Fluid.Text.EntrySummary" parent="Widget.Fluid.Text.Secondary">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_marginTop">2dp</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <style name="Widget.Fluid.DashboardCard" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">@dimen/dashboard_card_spacing</item>
+        <item name="android:background">@drawable/bg_dashboard_card</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingStart">@dimen/dashboard_card_padding</item>
+        <item name="android:paddingEnd">@dimen/dashboard_card_padding</item>
+        <item name="android:paddingTop">@dimen/dashboard_card_padding</item>
+        <item name="android:paddingBottom">@dimen/dashboard_card_padding</item>
+    </style>
+
+    <style name="Widget.Fluid.DashboardListCard" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">@dimen/dashboard_card_spacing</item>
+        <item name="android:background">@drawable/bg_dashboard_card</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingTop">6dp</item>
+        <item name="android:paddingBottom">6dp</item>
+        <item name="android:divider">@drawable/bg_dashboard_divider</item>
+        <item name="android:showDividers">middle</item>
+    </style>
+
+    <style name="Widget.Fluid.DashboardCardHeader" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+    </style>
+
+    <style name="Widget.Fluid.DashboardCardIcon" parent="">
+        <item name="android:layout_width">20dp</item>
+        <item name="android:layout_height">20dp</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="tint">?attr/colorPrimary</item>
+    </style>
+
+    <style name="Widget.Fluid.DashboardLegend" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">4dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+    </style>
+
+    <style name="Widget.Fluid.DashboardDot" parent="">
+        <item name="android:layout_width">8dp</item>
+        <item name="android:layout_height">8dp</item>
+    </style>
+
+    <style name="Widget.Fluid.DashboardModeRow" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">40dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingStart">@dimen/dashboard_card_padding</item>
+        <item name="android:paddingEnd">@dimen/dashboard_card_padding</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <style name="Widget.Fluid.DashboardRadio" parent="">
+        <item name="android:layout_width">20dp</item>
+        <item name="android:layout_height">20dp</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+
+    <style name="Widget.Fluid.DashboardEntry" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">@dimen/dashboard_entry_min_height</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingStart">@dimen/dashboard_card_padding</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">10dp</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <!-- 图标压在主题色 14% 的浅色圆上 -->
+    <style name="Widget.Fluid.DashboardEntryIcon" parent="">
+        <item name="android:layout_width">@dimen/dashboard_entry_icon_size</item>
+        <item name="android:layout_height">@dimen/dashboard_entry_icon_size</item>
+        <item name="android:padding">9dp</item>
+        <item name="android:background">@drawable/bg_dashboard_icon</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="tint">?attr/colorPrimary</item>
+    </style>
+
+    <style name="Widget.Fluid.DashboardEntryText" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginStart">16dp</item>
+        <item name="android:layout_marginEnd">8dp</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+
+    <style name="Widget.Fluid.DashboardChevron" parent="">
+        <item name="android:layout_width">20dp</item>
+        <item name="android:layout_height">20dp</item>
+        <item name="android:alpha">0.35</item>
+        <item name="android:src">@drawable/ic_dashboard_chevron</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+</resources>

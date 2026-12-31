@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 流体主题色：浅色模式强调色 -->
+    <color name="fluid_accent_blue">#3B6FD4</color>
+    <color name="fluid_accent_cyan">#0891B2</color>
+    <color name="fluid_accent_green">#0E9F6E</color>
+    <color name="fluid_accent_gold">#B07A05</color>
+    <color name="fluid_accent_orange">#EA580C</color>
+    <color name="fluid_accent_pink">#DB2777</color>
+    <color name="fluid_accent_purple">#7C3AED</color>
+
+    <!-- 流体主题色：深色模式强调色
+         主色上压的是白字（状态卡、选中的节点、按钮），同时又要在深色背景上看得清，
+         所以取与原版 #1976d2 相近的中间色阶：白字对比度约 4.3~4.7，对 #121212 背景约 4.0~4.4 -->
+    <color name="fluid_accent_blue_dark">#2F6FE0</color>
+    <color name="fluid_accent_cyan_dark">#0A84A8</color>
+    <color name="fluid_accent_green_dark">#13885F</color>
+    <color name="fluid_accent_gold_dark">#A06E00</color>
+    <color name="fluid_accent_orange_dark">#C9510C</color>
+    <color name="fluid_accent_pink_dark">#D63A7A</color>
+    <color name="fluid_accent_purple_dark">#8256F0</color>
+
+</resources>
