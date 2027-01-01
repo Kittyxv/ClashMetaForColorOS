@@ -309,4 +309,61 @@
     <string name="dashboard_upload">上传</string>
     <string name="dashboard_download">下载</string>
 
+
+    <!-- 流体云增强 -->
+    <string name="fluid_cloud_show_mode">卡片标题显示模式</string>
+    <string name="fluid_cloud_show_mode_summary">展开卡片标题显示「规则模式 · 配置名」，关闭则只显示配置名</string>
+    <string name="fluid_cloud_mode_action">规则 / 全局快捷切换</string>
+    <string name="fluid_cloud_mode_action_summary">在流体云卡片上加一个按钮，一键在规则模式与全局模式之间切换</string>
+
+    <!-- 备份与恢复 -->
+    <string name="backup">备份与恢复</string>
+    <string name="backup_export">导出备份</string>
+    <string name="backup_export_summary">把配置、覆写和应用设置导出为 zip 文件</string>
+    <string name="backup_import">导入备份</string>
+    <string name="backup_import_summary">从备份 zip 恢复配置、覆写和设置（需先断开连接）</string>
+    <string name="backup_exported">备份已导出</string>
+    <string name="backup_export_failed">导出备份失败</string>
+    <string name="backup_import_failed">导入失败：不是有效的备份文件</string>
+    <string name="backup_need_stop">请先断开连接再导入备份</string>
+    <string name="backup_imported_title">导入完成</string>
+    <string name="backup_imported_message">配置和设置已恢复，应用需要重启后生效。</string>
+    <string name="backup_restart">重启应用</string>
+
+    <!-- 主页连通性测试 -->
+    <string name="dashboard_connectivity">网络连通性</string>
+    <string name="dashboard_connectivity_retest">重新测试</string>
+    <string name="dashboard_latency_testing">测试中…</string>
+    <string name="dashboard_latency_timeout">超时</string>
+    <string name="dashboard_latency_failed">失败</string>
+    <string name="dashboard_latency_ms">%1$d ms</string>
+
+    <!-- 主页当前 IP 卡片 -->
+    <string name="dashboard_ip">当前 IP</string>
+    <string name="dashboard_ip_retest">刷新 IP</string>
+    <string name="dashboard_ip_loading">获取中…</string>
+    <string name="dashboard_ip_failed">获取失败</string>
+
+    <!-- 主页当前节点卡片 -->
+    <string name="dashboard_node">当前节点</string>
+    <string name="dashboard_node_detail">%1$s · %2$d ms</string>
+    <string name="dashboard_node_optimizing">正在测速并选择最快节点…</string>
+    <string name="dashboard_node_optimized">已切换到 %1$s · %2$d ms</string>
+    <string name="dashboard_node_optimize_failed">没有可用节点</string>
+    <string name="dashboard_node_optimize_desc">测速并选择最快节点</string>
+
+    <!-- 主页订阅信息卡片 -->
+    <string name="dashboard_subscription">订阅</string>
+    <string name="dashboard_sub_remaining">剩余 %1$s</string>
+    <string name="dashboard_sub_used_only">已用 %1$s</string>
+    <string name="dashboard_sub_used">已用 %1$s / %2$s</string>
+    <string name="dashboard_sub_expire">到期 %1$s · 剩 %2$d 天</string>
+    <string name="dashboard_sub_expired">已于 %1$s 过期</string>
+    <string name="dashboard_sub_expire_never">长期有效</string>
+    <string name="dashboard_sub_update_desc">更新订阅</string>
+    <string name="dashboard_sub_updated">订阅已更新</string>
+    <string name="dashboard_sub_update_failed">订阅更新失败</string>
+    <string name="fluid_cloud_show_node">显示当前节点</string>
+    <string name="fluid_cloud_show_node_summary">展开卡片在标题下方显示当前选中的节点名称</string>
+
 </resources>

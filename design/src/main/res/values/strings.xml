@@ -403,4 +403,62 @@
     <string name="format_traffic_upload" translatable="false">↑ %s</string>
     <string name="format_traffic_download" translatable="false">↓ %s</string>
 
+
+    <!-- 流体云增强 -->
+    <string name="fluid_cloud_show_mode">Show mode in card title</string>
+    <string name="fluid_cloud_show_mode_summary">Expanded card title shows "Rule mode · profile name" instead of just the profile name</string>
+    <string name="fluid_cloud_mode_action">Rule / Global quick switch</string>
+    <string name="fluid_cloud_mode_action_summary">Add a button on the fluid cloud card to toggle between Rule and Global mode</string>
+
+    <!-- 备份与恢复 -->
+    <string name="backup">Backup &amp; restore</string>
+    <string name="backup_export">Export backup</string>
+    <string name="backup_export_summary">Save profiles, overrides and app settings to a zip file</string>
+    <string name="backup_import">Import backup</string>
+    <string name="backup_import_summary">Restore profiles, overrides and settings from a backup zip (disconnect first)</string>
+    <string name="backup_exported">Backup exported</string>
+    <string name="backup_export_failed">Failed to export backup</string>
+    <string name="backup_import_failed">Import failed: not a valid backup file</string>
+    <string name="backup_need_stop">Disconnect before importing a backup</string>
+    <string name="backup_imported_title">Backup imported</string>
+    <string name="backup_imported_message">Profiles and settings have been restored. The app will restart to apply them.</string>
+    <string name="backup_restart">Restart app</string>
+
+    <!-- 主页连通性测试 -->
+    <string name="dashboard_connectivity">Connectivity</string>
+    <string name="dashboard_connectivity_retest">Test again</string>
+    <string name="dashboard_latency_testing">Testing…</string>
+    <string name="dashboard_latency_timeout">Timeout</string>
+    <string name="dashboard_latency_failed">Failed</string>
+    <string name="dashboard_latency_ms">%1$d ms</string>
+
+    <!-- 主页当前 IP 卡片 -->
+    <string name="dashboard_ip">Current IP</string>
+    <string name="dashboard_ip_retest">Refresh IP</string>
+    <string name="dashboard_ip_loading">Getting IP…</string>
+    <string name="dashboard_ip_failed">Failed</string>
+    <string name="dashboard_value_placeholder" translatable="false">—</string>
+
+    <!-- 主页当前节点卡片 -->
+    <string name="dashboard_node">Current node</string>
+    <string name="dashboard_node_detail">%1$s · %2$d ms</string>
+    <string name="dashboard_node_optimizing">Testing speed and picking the fastest node…</string>
+    <string name="dashboard_node_optimized">Switched to %1$s · %2$d ms</string>
+    <string name="dashboard_node_optimize_failed">No reachable node found</string>
+    <string name="dashboard_node_optimize_desc">Test and pick the fastest node</string>
+
+    <!-- 主页订阅信息卡片 -->
+    <string name="dashboard_subscription">Subscription</string>
+    <string name="dashboard_sub_remaining">Remaining %1$s</string>
+    <string name="dashboard_sub_used_only">Used %1$s</string>
+    <string name="dashboard_sub_used">Used %1$s / %2$s</string>
+    <string name="dashboard_sub_expire">Expires %1$s · %2$d days left</string>
+    <string name="dashboard_sub_expired">Expired on %1$s</string>
+    <string name="dashboard_sub_expire_never">No expiry date</string>
+    <string name="dashboard_sub_update_desc">Update subscription</string>
+    <string name="dashboard_sub_updated">Subscription updated</string>
+    <string name="dashboard_sub_update_failed">Failed to update subscription</string>
+    <string name="fluid_cloud_show_node">Show current node</string>
+    <string name="fluid_cloud_show_node_summary">Expanded card shows the selected node under the title</string>
+
 </resources>

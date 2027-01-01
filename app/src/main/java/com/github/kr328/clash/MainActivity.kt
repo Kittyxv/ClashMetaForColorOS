@@ -16,6 +16,8 @@ import com.github.kr328.clash.common.constants.Intents
 import com.github.kr328.clash.common.util.intent
 import com.github.kr328.clash.common.util.ticker
 import com.github.kr328.clash.core.Clash
+import com.github.kr328.clash.core.model.Proxy
+import com.github.kr328.clash.core.model.ProxySort
 import com.github.kr328.clash.core.model.TunnelState
 import com.github.kr328.clash.design.MainDesign
 import com.github.kr328.clash.design.ui.ToastDuration
@@ -24,10 +26,13 @@ import com.github.kr328.clash.util.stopClashService
 import com.github.kr328.clash.util.withClash
 import com.github.kr328.clash.util.withProfile
 import com.github.kr328.clash.core.bridge.*
+import com.github.kr328.clash.service.model.Profile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.TimeUnit
 import com.github.kr328.clash.design.R as DesignR
 
@@ -49,6 +54,24 @@ class MainActivity : BaseActivity<MainDesign>() {
                         Event.ServiceRecreated,
                         Event.ClashStop, Event.ClashStart,
                         Event.ProfileLoaded, Event.ProfileChanged -> design.fetch()
+                        Event.ProfileUpdateCompleted -> {
+                            val wasUpdating = design.setSubscriptionUpdating(false)
+
+                            design.fetch()
+
+                            if (wasUpdating) {
+                                design.showToast(DesignR.string.dashboard_sub_updated, ToastDuration.Short)
+                            }
+                        }
+                        Event.ProfileUpdateFailed -> {
+                            val wasUpdating = design.setSubscriptionUpdating(false)
+
+                            design.fetch()
+
+                            if (wasUpdating) {
+                                design.showToast(DesignR.string.dashboard_sub_update_failed, ToastDuration.Short)
+                            }
+                        }
                         else -> Unit
                     }
                 }
@@ -85,6 +108,28 @@ class MainActivity : BaseActivity<MainDesign>() {
                             design.patchMode(TunnelState.Mode.Global)
                         MainDesign.Request.SwitchDirectMode ->
                             design.patchMode(TunnelState.Mode.Direct)
+                        MainDesign.Request.RefreshLatency ->
+                            design.runLatencyTest()
+                        MainDesign.Request.RefreshIp ->
+                            design.runIpLookup()
+                        MainDesign.Request.UpdateSubscription -> {
+                            val active = withProfile { queryActive() }
+
+                            if (active != null && active.type == Profile.Type.Url) {
+                                if (design.setSubscriptionUpdating(true)) {
+                                    try {
+                                        withProfile { update(active.uuid) }
+                                    } catch (_: Throwable) {
+                                        design.setSubscriptionUpdating(false)
+                                    }
+                                }
+                            }
+                        }
+                        MainDesign.Request.OptimizeNode -> launch {
+                            if (clashRunning) {
+                                optimizeNode(design)
+                            }
+                        }
                     }
                 }
                 if (clashRunning) {
@@ -109,9 +154,80 @@ class MainActivity : BaseActivity<MainDesign>() {
         setMode(state.mode)
         setHasProviders(providers.isNotEmpty())
 
-        withProfile {
-            setProfileName(queryActive()?.name)
+        setProfile(withProfile { queryActive() })
+
+        fetchNode()
+    }
+
+    // 主 Selector 组（规则模式取第一个可选组，全局模式是 GLOBAL）当前选中的节点
+    private suspend fun MainDesign.fetchNode() {
+        if (!clashRunning) {
+            setNodeInfo(null)
+            return
         }
+
+        val groupName = withClash {
+            queryProxyGroupNames(true).ifEmpty { queryProxyGroupNames(false) }
+        }.firstOrNull()
+
+        if (groupName == null) {
+            setNodeInfo(null)
+            return
+        }
+
+        val group = withClash { queryProxyGroup(groupName, ProxySort.Default) }
+        val now = group.now
+
+        if (now.isBlank()) {
+            setNodeInfo(null)
+            return
+        }
+
+        val proxy = group.proxies.firstOrNull { it.name == now }
+
+        setNodeInfo(
+            MainDesign.NodeInfo(
+                group = groupName,
+                name = now,
+                title = proxy?.title?.ifBlank { now } ?: now,
+                delay = proxy?.delay ?: 0,
+            )
+        )
+    }
+
+    // 一键「测速并切最快」：对主 Selector 组做健康检查，取延迟最低的可用节点并切换
+    private suspend fun optimizeNode(design: MainDesign) {
+        if (!design.startNodeOptimize()) return
+
+        val result = try {
+            withTimeoutOrNull(OPTIMIZE_TIMEOUT_MS) {
+                withClash {
+                    val groupName = queryProxyGroupNames(true).ifEmpty { queryProxyGroupNames(false) }.firstOrNull()
+                        ?: return@withClash null
+
+                    healthCheck(groupName)
+
+                    val group = queryProxyGroup(groupName, ProxySort.Delay)
+                    val best = group.proxies.firstOrNull { it.isSpeedTestCandidate() }
+                        ?: return@withClash null
+
+                    if (!patchSelector(groupName, best.name)) {
+                        return@withClash null
+                    }
+
+                    MainDesign.NodeInfo(
+                        group = groupName,
+                        name = best.name,
+                        title = best.title.ifBlank { best.name },
+                        delay = best.delay,
+                    )
+                }
+            }
+        } catch (_: Throwable) {
+            null
+        }
+
+        design.finishNodeOptimize(result)
     }
 
     private suspend fun MainDesign.fetchTraffic() {
@@ -234,5 +350,16 @@ class MainActivity : BaseActivity<MainDesign>() {
             .build()
 
         ShortcutManagerCompat.setDynamicShortcuts(this, listOf(toggle, start, stop))
+    }
+
+    companion object {
+        private const val OPTIMIZE_TIMEOUT_MS = 20_000L
+
+        /** 不参与「切最快」的特殊出站 */
+        private val NON_PROXY_TYPES = setOf("direct", "reject", "rejectdrop", "pass", "compatible", "dns")
+
+        private fun Proxy.isSpeedTestCandidate(): Boolean {
+            return !isGroup && delay > 0 && type.lowercase() !in NON_PROXY_TYPES
+        }
     }
 }

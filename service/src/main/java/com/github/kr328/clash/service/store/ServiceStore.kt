@@ -77,6 +77,24 @@ class ServiceStore(context: Context) {
         defaultValue = false
     )
 
+    /** 展开卡标题是否带上当前模式（「规则模式 · 配置名」）；关闭时只显示配置名 */
+    var fluidCloudShowMode by store.boolean(
+        key = "fluid_cloud_show_mode",
+        defaultValue = true
+    )
+
+    /** 流体云卡片上是否显示「规则 / 全局模式」切换按钮 */
+    var fluidCloudModeAction by store.boolean(
+        key = "fluid_cloud_mode_action",
+        defaultValue = true
+    )
+
+    /** 流体云展开卡是否显示当前节点（「节点：xxx · 已转发 xxx」） */
+    var fluidCloudShowNode by store.boolean(
+        key = "fluid_cloud_show_node",
+        defaultValue = true
+    )
+
     /** 以下为空时使用 OPPO 公开的调测样例标识（Example.Progress / TAXI / 999800001 / 999900001） */
     var fluidCloudIntentName: String? by store.typedString(
         key = "fluid_cloud_intent_name",

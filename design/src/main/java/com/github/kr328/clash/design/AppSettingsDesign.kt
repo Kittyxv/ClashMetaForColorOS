@@ -27,7 +27,9 @@ class AppSettingsDesign(
     running: Boolean,
 ) : Design<AppSettingsDesign.Request>(context) {
     enum class Request {
-        ReCreateAllActivities
+        ReCreateAllActivities,
+        ExportBackup,
+        ImportBackup,
     }
 
     private val binding = DesignSettingsCommonBinding
@@ -117,6 +119,57 @@ class AppSettingsDesign(
                 }
             }
 
+            // 流体云展开卡标题显示「规则模式 · 配置名」
+            switch(
+                value = srvStore::fluidCloudShowMode,
+                icon = R.drawable.ic_fluid_cloud,
+                title = R.string.fluid_cloud_show_mode,
+                summary = R.string.fluid_cloud_show_mode_summary,
+            ) {
+                enabled = !running
+            }
+
+            // 流体云卡片快捷切换规则 / 全局模式
+            switch(
+                value = srvStore::fluidCloudModeAction,
+                icon = R.drawable.ic_fluid_cloud,
+                title = R.string.fluid_cloud_mode_action,
+                summary = R.string.fluid_cloud_mode_action_summary,
+            ) {
+                enabled = !running
+            }
+
+            // 流体云展开卡显示当前节点
+            switch(
+                value = srvStore::fluidCloudShowNode,
+                icon = R.drawable.ic_fluid_cloud,
+                title = R.string.fluid_cloud_show_node,
+                summary = R.string.fluid_cloud_show_node_summary,
+            ) {
+                enabled = !running
+            }
+
+            category(R.string.backup)
+
+            clickable(
+                title = R.string.backup_export,
+                icon = R.drawable.ic_backup_export,
+                summary = R.string.backup_export_summary,
+            ) {
+                clicked {
+                    requests.trySend(Request.ExportBackup)
+                }
+            }
+
+            clickable(
+                title = R.string.backup_import,
+                icon = R.drawable.ic_backup_import,
+                summary = R.string.backup_import_summary,
+            ) {
+                clicked {
+                    requests.trySend(Request.ImportBackup)
+                }
+            }
         }
 
         binding.content.addView(screen.root)

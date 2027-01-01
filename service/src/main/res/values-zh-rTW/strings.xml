@@ -33,4 +33,13 @@
 
     <string name="fluid_cloud_disconnect">中斷</string>
 
+
+    <string name="fluid_cloud_mode_rule">規則模式</string>
+    <string name="fluid_cloud_mode_global">全域模式</string>
+    <string name="fluid_cloud_mode_direct">直連模式</string>
+    <string name="fluid_cloud_mode_script">腳本模式</string>
+    <string name="fluid_cloud_mode_action_to_global">切到全域</string>
+    <string name="fluid_cloud_mode_action_to_rule">切到規則</string>
+    <string name="fluid_cloud_node_text">節點：%1$s</string>
+
 </resources>

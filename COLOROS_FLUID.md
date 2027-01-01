@@ -268,3 +268,40 @@ powershell -NoProfile -ExecutionPolicy Bypass -File D:\桌面\CE\build-offline.p
 - 12-27 离线编译 `:app:assembleAlphaDebug` 通过，05:47 出包；修正构建脚本后再编一次也通过，全程没有联网。Kotlin 只有上游原有代码的弃用警告。
 - 静态检查：改动和新增的 55 个 XML 都能解析；新增文案在简体、香港、台湾三套翻译里齐全（`format_traffic_speed` 等 3 个纯符号格式标了 `translatable="false"`）；代码和布局引用的 drawable / dimen / color / style / string 都有定义（`application_name`、`launch_name`、`release_name` 由 Gradle `resValue` 生成）；新增的 drawable 都有引用。
 - 按要求没有在已连接的平板上安装或测试。仪表盘观感、胶囊是否上岛、占比条两端图标、「断开」按钮，以及 Android 15 及以下的通知卡片，需要在 ColorOS 16/17 设备上确认。
+
+---
+
+## 2027-01-01 1.0.2 预备功能（测试包）
+
+**流体云增强**
+- 展开卡标题变成「规则模式 · 配置名」（模式取 `Clash.queryTunnelState().mode`，随模式变化刷新）；设置 → 应用 → 服务 →「卡片标题显示模式」可关。
+- 卡片新增第二个 Action：规则 / 全局一键切换（`ACTION_CLASH_REQUEST_TOGGLE_MODE` → app 进程 `ModeToggleReceiver`，走 Session override，与主页/代理页模式切换一致）；按钮文案随当前模式显示目标模式；设置 →「规则 / 全局快捷切换」可关。
+- 胶囊短文案保持 `0K` / `1.2M` 等不变。
+
+**本地备份 / 恢复**（设置 → 应用 → 备份与恢复）
+- 导出：zip 包含 `meta.json`、`shared_prefs/*.xml`、`databases/profiles*`、`files/{imported,pending,processing}/**`、`files/clash` 下除 Geo 数据外的文件（override.json 等）。
+- 导入：先校验 `meta.json` 的 `app=ClashMetaForColorOS`，解压到暂存目录校验后再覆盖；覆盖前要求 VPN 已断开，之后提示并重启应用生效（`killBackgroundProcesses` + `Process.killProcess`）。
+
+**主页连通性测试**（主页最下方卡片，风格跟随全局主题）
+- 目标：Google(`/generate_204`)、GitHub、YouTube(`/generate_204`)、X；5s 超时，并发探测，显示 `xx ms` / 超时 / 失败；打开主页自动测一次，右上角刷新按钮手动重测。
+
+### 2027-01-01 测试反馈修复（测试包）
+
+- **流体云模式切换后标题不同步**：根因是原来的 `ModeToggleReceiver` 在 app 进程里用 `withClash`，而 app 进程只有界面可见时才会 `bindService`，点卡片按钮时调用挂起、直到打开应用才真正执行。现在改由服务进程的 `FluidCloudModule` 动态接收 `ACTION_CLASH_REQUEST_TOGGLE_MODE`，直接 `Clash.queryOverride/patchOverride`（Session）并 `sendOverrideChanged()` 触发配置重载，不依赖 app 进程；`ModeToggleReceiver` 已删除。重载完成后 ≤2s 内卡片标题与按钮文案自动更新。
+- **备份 / 恢复图标**：`ic_backup_export` / `ic_backup_import` 补上 `android:tint="?attr/colorControlNormal"`，与其它设置项图标一致（之前是白色矢量在白底上不可见）。
+- **连通性测试只在连接后**：`MainDesign.setClashRunning` 在「未连接 → 已连接」时才自动发起延迟测试（先等 1.5s 让 VPN 就绪），断开时清空结果并作废在途请求；卡片可见性跟随 `clashRunning`，与速度 / 模式卡片一致。
+- **主页当前 IP 卡片**：新增 `ip_card`（`ic_dashboard_ip` + 标题 + 刷新按钮 + 大号 IP + 地区说明），同样只在连接后查询；`ipinfo.io/json` → `api.ip.sb/geoip` → `api.ipify.org` 依次回退，显示 IP 与 `国家/地区 · 城市`。
+- 新增 drawable：`ic_dashboard_ip.xml`；新增文案：`dashboard_ip(_retest/_loading/_failed)`、`dashboard_value_placeholder`（4 套语言）。
+
+### 2027-01-01 第三批功能（测试包）
+
+- **订阅信息卡片**（主页，仅激活的是订阅配置且有流量/到期数据时显示）：
+  - 大号显示「剩余 xx」；分段条左侧中性色为剩余、右侧主题色为已用；「已用 xx / xx」；「到期 yyyy-MM-dd · 剩 N 天」，≤7 天或已过期标红，无到期时间显示「长期有效」。
+  - 数据来自激活配置（`IProfileManager.queryActive()`）已存的 `upload/download/total/expire`（`expire` 为毫秒）。
+  - 卡片整体点击进配置页；右上角刷新按钮触发订阅更新（`withProfile { update(uuid) }`），完成后 Snackbar 提示并重新读取；更新中按钮置灰。
+- **当前节点卡片**（主页，仅连接后显示）：
+  - 显示主 Selector 组（`queryProxyGroupNames(true)` 第一个；全局模式为 `GLOBAL`）当前选中的节点标题、组名与延迟；整卡点击进代理页。
+  - 右上角闪电按钮：`healthCheck(group)` 测速 → 按延迟升序取第一个非分组、非 Direct/Reject 等特殊出站且 delay>0 的节点 → `patchSelector` 切换 → Snackbar「已切换到 xxx · N ms」；20s 超时，无可用节点提示「没有可用节点」。只处理可选组，不改 url-test/fallback。
+- **流体云显示当前节点**：
+  - `ServiceStore.fluidCloudShowNode`（`fluid_cloud_show_node`，默认开），设置 → 流体云「显示当前节点」开关（连接中禁用）。
+  - `FluidCloudModule` 每 2s 查询一次主 Selector 组当前节点（`ProxySort.Default`），展开卡副标题变成「节点：xxx · 已转发 xx」（关闭流量显示时只有「节点：xxx」）；缓存避免每秒序列化分组；胶囊短文案不变。

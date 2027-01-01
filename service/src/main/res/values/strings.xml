@@ -35,4 +35,13 @@
 
     <string name="fluid_cloud_disconnect">Disconnect</string>
 
+
+    <string name="fluid_cloud_mode_rule">Rule mode</string>
+    <string name="fluid_cloud_mode_global">Global mode</string>
+    <string name="fluid_cloud_mode_direct">Direct mode</string>
+    <string name="fluid_cloud_mode_script">Script mode</string>
+    <string name="fluid_cloud_mode_action_to_global">Switch to Global</string>
+    <string name="fluid_cloud_mode_action_to_rule">Switch to Rule</string>
+    <string name="fluid_cloud_node_text">Node: %1$s</string>
+
 </resources>

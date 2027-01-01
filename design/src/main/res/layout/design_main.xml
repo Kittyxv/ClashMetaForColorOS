@@ -247,6 +247,52 @@
                         android:layout_marginTop="12dp" />
                 </LinearLayout>
 
+                <!-- 当前节点：主 Selector 组当前选择，可点进代理页，闪电按钮一键测速并切最快 -->
+                <LinearLayout
+                    android:id="@+id/node_card"
+                    style="@style/Widget.Fluid.DashboardCard"
+                    android:background="@drawable/bg_dashboard_card_clickable"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:onClick="@{() -> self.request(Request.OpenProxy)}"
+                    android:visibility="gone">
+
+                    <LinearLayout style="@style/Widget.Fluid.DashboardCardHeader">
+
+                        <ImageView
+                            style="@style/Widget.Fluid.DashboardCardIcon"
+                            android:src="@drawable/ic_dashboard_node" />
+
+                        <TextView
+                            style="@style/Widget.Fluid.Text.CardTitle"
+                            android:text="@string/dashboard_node" />
+
+                        <ImageView
+                            android:id="@+id/node_optimize"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:clickable="true"
+                            android:contentDescription="@string/dashboard_node_optimize_desc"
+                            android:focusable="true"
+                            android:padding="8dp"
+                            android:src="@drawable/ic_dashboard_bolt"
+                            app:tint="?attr/colorPrimary" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/node_name"
+                        style="@style/Widget.Fluid.Text.IpValue"
+                        android:layout_marginTop="10dp"
+                        android:text="@string/dashboard_value_placeholder" />
+
+                    <TextView
+                        android:id="@+id/node_detail"
+                        style="@style/Widget.Fluid.Text.Caption"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="4dp" />
+                </LinearLayout>
+
                 <!-- 出站模式 + 流量统计：两张半宽卡片，高度对齐 -->
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -391,6 +437,64 @@
                                 android:text="@{uploadTotal}" />
                         </LinearLayout>
                     </LinearLayout>
+                </LinearLayout>
+
+                <!-- 订阅信息：剩余流量 / 已用 / 到期时间（仅订阅配置显示） -->
+                <LinearLayout
+                    android:id="@+id/subscription_card"
+                    style="@style/Widget.Fluid.DashboardCard"
+                    android:background="@drawable/bg_dashboard_card_clickable"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:onClick="@{() -> self.request(Request.OpenProfiles)}"
+                    android:visibility="gone">
+
+                    <LinearLayout style="@style/Widget.Fluid.DashboardCardHeader">
+
+                        <ImageView
+                            style="@style/Widget.Fluid.DashboardCardIcon"
+                            android:src="@drawable/ic_dashboard_subscription" />
+
+                        <TextView
+                            style="@style/Widget.Fluid.Text.CardTitle"
+                            android:text="@string/dashboard_subscription" />
+
+                        <ImageView
+                            android:id="@+id/sub_update"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:clickable="true"
+                            android:contentDescription="@string/dashboard_sub_update_desc"
+                            android:focusable="true"
+                            android:padding="8dp"
+                            android:src="@drawable/ic_dashboard_refresh"
+                            app:tint="?attr/colorPrimary" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/sub_remaining"
+                        style="@style/Widget.Fluid.Text.Number"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/dashboard_value_placeholder" />
+
+                    <com.github.kr328.clash.design.view.RatioBarView
+                        android:id="@+id/sub_bar"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/dashboard_ratio_height"
+                        android:layout_marginTop="10dp" />
+
+                    <TextView
+                        android:id="@+id/sub_detail"
+                        style="@style/Widget.Fluid.Text.Caption"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="8dp" />
+
+                    <TextView
+                        android:id="@+id/sub_expire"
+                        style="@style/Widget.Fluid.Text.Caption"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="2dp" />
                 </LinearLayout>
 
                 <!-- 入口：代理 / 配置 / 外部资源 -->
@@ -538,6 +642,127 @@
                         </LinearLayout>
 
                         <ImageView style="@style/Widget.Fluid.DashboardChevron" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- 当前出口 IP -->
+                <LinearLayout
+                    android:id="@+id/ip_card"
+                    style="@style/Widget.Fluid.DashboardCard"
+                    android:visibility="@{clashRunning ? View.VISIBLE : View.GONE}">
+
+                    <LinearLayout style="@style/Widget.Fluid.DashboardCardHeader">
+
+                        <ImageView
+                            style="@style/Widget.Fluid.DashboardCardIcon"
+                            android:src="@drawable/ic_dashboard_ip" />
+
+                        <TextView
+                            style="@style/Widget.Fluid.Text.CardTitle"
+                            android:text="@string/dashboard_ip" />
+
+                        <ImageView
+                            android:id="@+id/ip_refresh"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:clickable="true"
+                            android:contentDescription="@string/dashboard_ip_retest"
+                            android:focusable="true"
+                            android:padding="8dp"
+                            android:src="@drawable/ic_dashboard_refresh"
+                            app:tint="?attr/colorPrimary" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/ip_value"
+                        style="@style/Widget.Fluid.Text.IpValue"
+                        android:layout_marginTop="10dp"
+                        android:text="@string/dashboard_value_placeholder" />
+
+                    <TextView
+                        android:id="@+id/ip_detail"
+                        style="@style/Widget.Fluid.Text.Caption"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="4dp"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <!-- 网络连通性测试：Google / GitHub / YouTube / X -->
+                <LinearLayout
+                    android:id="@+id/latency_card"
+                    style="@style/Widget.Fluid.DashboardCard"
+                    android:visibility="@{clashRunning ? View.VISIBLE : View.GONE}">
+
+                    <LinearLayout style="@style/Widget.Fluid.DashboardCardHeader">
+
+                        <ImageView
+                            style="@style/Widget.Fluid.DashboardCardIcon"
+                            android:src="@drawable/ic_dashboard_globe" />
+
+                        <TextView
+                            style="@style/Widget.Fluid.Text.CardTitle"
+                            android:text="@string/dashboard_connectivity" />
+
+                        <ImageView
+                            android:id="@+id/latency_refresh"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:clickable="true"
+                            android:contentDescription="@string/dashboard_connectivity_retest"
+                            android:focusable="true"
+                            android:padding="8dp"
+                            android:src="@drawable/ic_dashboard_refresh"
+                            app:tint="?attr/colorPrimary" />
+                    </LinearLayout>
+
+                    <LinearLayout style="@style/Widget.Fluid.DashboardLatencyRow">
+
+                        <TextView
+                            style="@style/Widget.Fluid.Text.LatencyName"
+                            android:text="Google" />
+
+                        <TextView
+                            android:id="@+id/latency_google"
+                            style="@style/Widget.Fluid.Text.LatencyValue"
+                            android:text="—" />
+                    </LinearLayout>
+
+                    <LinearLayout style="@style/Widget.Fluid.DashboardLatencyRow">
+
+                        <TextView
+                            style="@style/Widget.Fluid.Text.LatencyName"
+                            android:text="GitHub" />
+
+                        <TextView
+                            android:id="@+id/latency_github"
+                            style="@style/Widget.Fluid.Text.LatencyValue"
+                            android:text="—" />
+                    </LinearLayout>
+
+                    <LinearLayout style="@style/Widget.Fluid.DashboardLatencyRow">
+
+                        <TextView
+                            style="@style/Widget.Fluid.Text.LatencyName"
+                            android:text="YouTube" />
+
+                        <TextView
+                            android:id="@+id/latency_youtube"
+                            style="@style/Widget.Fluid.Text.LatencyValue"
+                            android:text="—" />
+                    </LinearLayout>
+
+                    <LinearLayout style="@style/Widget.Fluid.DashboardLatencyRow">
+
+                        <TextView
+                            style="@style/Widget.Fluid.Text.LatencyName"
+                            android:text="X" />
+
+                        <TextView
+                            android:id="@+id/latency_x"
+                            style="@style/Widget.Fluid.Text.LatencyValue"
+                            android:text="—" />
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>

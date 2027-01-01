@@ -29,6 +29,8 @@ import com.github.kr328.clash.common.constants.Intents
 import com.github.kr328.clash.common.constants.Permissions
 import com.github.kr328.clash.common.log.Log
 import com.github.kr328.clash.core.Clash
+import com.github.kr328.clash.core.model.ProxySort
+import com.github.kr328.clash.core.model.TunnelState
 import com.github.kr328.clash.core.util.downloadBytes
 import com.github.kr328.clash.core.util.trafficDownload
 import com.github.kr328.clash.core.util.trafficTotal
@@ -40,6 +42,7 @@ import com.github.kr328.clash.service.clash.fluid.FluidCloudIntentBuilder
 import com.github.kr328.clash.service.clash.fluid.OplusFluidCloudBridge
 import com.github.kr328.clash.service.store.ServiceStore
 import com.github.kr328.clash.service.util.VpnDebugLog
+import com.github.kr328.clash.service.util.sendOverrideChanged
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -89,6 +92,15 @@ class FluidCloudModule(private val service: Service) {
     private var job: Job? = null
 
     private val showTraffic: Boolean = store.dynamicNotification
+
+    /** 展开卡标题是否显示「规则模式 · 配置名」 */
+    private val showMode: Boolean = store.fluidCloudShowMode
+
+    /** 卡片上是否提供「规则 / 全局模式」切换按钮 */
+    private val modeAction: Boolean = store.fluidCloudModeAction
+
+    /** 展开卡副标题是否附带当前节点 */
+    private val showNode: Boolean = store.fluidCloudShowNode
 
     private val accent: Int = store.fluidCloudAccent
         .takeIf { it != 0 }
@@ -150,9 +162,17 @@ class FluidCloudModule(private val service: Service) {
     @Volatile
     private var dismissRequested: Boolean = false
 
+    @Volatile
+    private var modeToggleRequested: Boolean = false
+
+    /** 当前节点名称缓存：节点切换没有广播，按固定间隔重查，避免每秒都序列化整个分组的节点列表 */
+    private var cachedNodeName: String? = null
+    private var lastNodeQuery = 0L
+
     private var screenReceiver: BroadcastReceiver? = null
     private var profileReceiver: BroadcastReceiver? = null
     private var dismissReceiver: BroadcastReceiver? = null
+    private var modeToggleReceiver: BroadcastReceiver? = null
 
     /** 删除意图的 action：通知被划掉 / 被系统收回时系统会发这个广播（只记录，不再停止更新） */
     private val dismissedAction: String = "${service.packageName}.intent.action.FLUID_CLOUD_DISMISSED"
@@ -162,6 +182,14 @@ class FluidCloudModule(private val service: Service) {
         service,
         R.id.nf_clash_stop,
         Intent(Intents.ACTION_CLASH_REQUEST_STOP).setPackage(service.packageName),
+        pendingIntentFlags(PendingIntent.FLAG_UPDATE_CURRENT)
+    )
+
+    /** 卡片上的「切换规则/全局」按钮：服务进程内直接接收并切换会话模式，不依赖应用进程存活 */
+    private val modeTogglePendingIntent: PendingIntent = PendingIntent.getBroadcast(
+        service,
+        R.id.nf_clash_mode,
+        Intent(Intents.ACTION_CLASH_REQUEST_TOGGLE_MODE).setPackage(service.packageName),
         pendingIntentFlags(PendingIntent.FLAG_UPDATE_CURRENT)
     )
 
@@ -255,6 +283,17 @@ class FluidCloudModule(private val service: Service) {
             dismissReceiver = dr
             service.registerReceiverCompat(dr, IntentFilter(dismissedAction), Permissions.RECEIVE_SELF_BROADCASTS)
 
+            // ---- 自有广播：卡片上的模式切换按钮（服务进程内直接处理，避免依赖应用进程） ----
+            val mr = object : BroadcastReceiver() {
+                override fun onReceive(context: Context?, intent: Intent?) {
+                    if (intent?.action == Intents.ACTION_CLASH_REQUEST_TOGGLE_MODE) {
+                        modeToggleRequested = true
+                    }
+                }
+            }
+            modeToggleReceiver = mr
+            service.registerReceiverCompat(mr, IntentFilter(Intents.ACTION_CLASH_REQUEST_TOGGLE_MODE), Permissions.RECEIVE_SELF_BROADCASTS)
+
             var tick = 0
             var lastScreen = screenOn
 
@@ -278,6 +317,11 @@ class FluidCloudModule(private val service: Service) {
                     VpnDebugLog.log("fluid", "delete intent received (notification was removed by system/user); will re-post on next update")
                 }
 
+                if (modeToggleRequested) {
+                    modeToggleRequested = false
+                    toggleMode()
+                }
+
                 if (screenOn) {
                     update(profileName)
                 }
@@ -291,9 +335,11 @@ class FluidCloudModule(private val service: Service) {
                 unregister(screenReceiver)
                 unregister(profileReceiver)
                 unregister(dismissReceiver)
+                unregister(modeToggleReceiver)
                 screenReceiver = null
                 profileReceiver = null
                 dismissReceiver = null
+                modeToggleReceiver = null
 
                 try {
                     notificationManager.cancel(R.id.nf_fluid_cloud)
@@ -339,10 +385,25 @@ class FluidCloudModule(private val service: Service) {
         val totalText = total.trafficTotal()
         val downloadShare = if (showTraffic) downloadShare(total) else NO_TRAFFIC
 
-        val title = profileName ?: service.getString(R.string.fluid_cloud_no_profile)
+        val mode = try {
+            Clash.queryTunnelState().mode
+        } catch (_: Throwable) {
+            null
+        }
+        val modeName = modeText(mode)
+        val nameText = profileName ?: service.getString(R.string.fluid_cloud_no_profile)
+        val title = if (showMode && modeName != null) "$modeName · $nameText" else nameText
         val speedText = service.getString(R.string.fluid_cloud_speed_text, upload, download)
         val contentText = if (showTraffic) speedText else service.getString(R.string.running)
-        val subText = if (showTraffic) service.getString(R.string.fluid_cloud_forwarded, totalText) else ""
+        val nodeName = if (showNode) currentNodeName() else null
+        val nodeText = nodeName?.let { service.getString(R.string.fluid_cloud_node_text, it) }
+        val forwardedText = if (showTraffic) service.getString(R.string.fluid_cloud_forwarded, totalText) else null
+        val subText = when {
+            nodeText != null && forwardedText != null -> "$nodeText · $forwardedText"
+            nodeText != null -> nodeText
+            forwardedText != null -> forwardedText
+            else -> ""
+        }
         val shortText = if (showTraffic) shortSpeedText(downloadBytes) else null
 
         val clock = SystemClock.elapsedRealtime()
@@ -379,10 +440,10 @@ class FluidCloudModule(private val service: Service) {
             // 独立通知 id：不占用前台服务通知，系统收回流体云也不会停掉前台服务
             notificationManager.notify(
                 R.id.nf_fluid_cloud,
-                buildLiveNotification(title, contentText, subText, shortText, downloadShare)
+                buildLiveNotification(title, contentText, subText, shortText, downloadShare, mode)
             )
         } else {
-            notifyLegacy(title, contentText, upload, download, totalText, downloadShare)
+            notifyLegacy(title, contentText, upload, download, totalText, downloadShare, mode)
         }
 
         if (bridgeConfigured && !bridgeDisabled) {
@@ -399,6 +460,65 @@ class FluidCloudModule(private val service: Service) {
         } catch (_: Throwable) {
             true
         }
+    }
+
+    /**
+     * 卡片上的规则 / 全局一键切换：在服务进程内直接改会话覆写并通知配置模块重载，
+     * 不依赖应用进程存活；重载完成后下一轮刷新会读到新模式并更新卡片标题。
+     */
+    private fun toggleMode() {
+        try {
+            val override = Clash.queryOverride(Clash.OverrideSlot.Session)
+            val current = override.mode ?: Clash.queryTunnelState().mode
+            val target = if (current == TunnelState.Mode.Global) TunnelState.Mode.Rule else TunnelState.Mode.Global
+
+            override.mode = target
+            Clash.patchOverride(Clash.OverrideSlot.Session, override)
+            service.sendOverrideChanged()
+
+            // 让下一轮更新立即按新模式重发卡片
+            lastSignature = ""
+
+            VpnDebugLog.log("fluid", "mode toggled to $target")
+        } catch (t: Throwable) {
+            VpnDebugLog.error("fluid", "toggle mode failed", t)
+            Log.w("FluidCloud toggle mode failed: ${t.message}", t)
+        }
+    }
+
+    /**
+     * 当前节点显示名：规则模式取第一个可选分组（通常是主 Selector），全局模式取 GLOBAL，
+     * 返回该分组当前选中的节点标题；查询失败或未连接时返回 null。
+     */
+    private fun currentNodeName(): String? {
+        val clock = SystemClock.elapsedRealtime()
+
+        if (clock - lastNodeQuery < NODE_QUERY_INTERVAL_MS) {
+            return cachedNodeName
+        }
+
+        lastNodeQuery = clock
+
+        cachedNodeName = try {
+            val groupName = Clash.queryGroupNames(true).ifEmpty { Clash.queryGroupNames(false) }.firstOrNull()
+
+            if (groupName == null) {
+                null
+            } else {
+                val group = Clash.queryGroup(groupName, ProxySort.Default)
+                val current = group.now
+
+                if (current.isBlank()) {
+                    null
+                } else {
+                    group.proxies.firstOrNull { it.name == current }?.title?.takeIf { it.isNotBlank() } ?: current
+                }
+            }
+        } catch (_: Throwable) {
+            null
+        }
+
+        return cachedNodeName
     }
 
     private fun heartbeat(profileName: String?) {
@@ -435,6 +555,7 @@ class FluidCloudModule(private val service: Service) {
         subText: String,
         shortText: String?,
         downloadShare: Int,
+        mode: TunnelState.Mode?,
     ): Notification {
         val extras = Bundle().apply {
             // API 36.0 与 36.1+ 通用的提升请求方式（等价于 setRequestPromotedOngoing(true)）
@@ -465,6 +586,9 @@ class FluidCloudModule(private val service: Service) {
             .setDeleteIntent(deletePendingIntent)
             .addExtras(extras)
 
+        if (modeAction) {
+            builder.addAction(buildModeAction(mode))
+        }
         if (showTraffic) {
             builder.setStyle(buildRatioStyle(downloadShare))
         }
@@ -543,6 +667,31 @@ class FluidCloudModule(private val service: Service) {
         }
     }
 
+    private fun modeText(mode: TunnelState.Mode?): String? = when (mode) {
+        TunnelState.Mode.Rule -> service.getString(R.string.fluid_cloud_mode_rule)
+        TunnelState.Mode.Global -> service.getString(R.string.fluid_cloud_mode_global)
+        TunnelState.Mode.Direct -> service.getString(R.string.fluid_cloud_mode_direct)
+        TunnelState.Mode.Script -> service.getString(R.string.fluid_cloud_mode_script)
+        null -> null
+    }
+
+    /** 「规则 / 全局」一键切换：按钮文案显示会切到的目标模式 */
+    private fun modeActionLabel(mode: TunnelState.Mode?): String {
+        val toGlobal = mode != TunnelState.Mode.Global
+
+        return service.getString(
+            if (toGlobal) R.string.fluid_cloud_mode_action_to_global else R.string.fluid_cloud_mode_action_to_rule
+        )
+    }
+
+    private fun buildModeAction(mode: TunnelState.Mode?): Notification.Action {
+        return Notification.Action.Builder(
+            Icon.createWithResource(service, R.drawable.ic_fluid_switch),
+            modeActionLabel(mode),
+            modeTogglePendingIntent
+        ).build()
+    }
+
     // ===================== Android 15 及以下：玻璃卡片通知兜底 =====================
 
     private fun notifyLegacy(
@@ -552,6 +701,7 @@ class FluidCloudModule(private val service: Service) {
         download: String,
         totalText: String,
         downloadShare: Int,
+        mode: TunnelState.Mode?,
     ) {
         val detail = if (showTraffic)
             "↑ $upload/s · " + service.getString(R.string.fluid_cloud_forwarded, totalText)
@@ -582,6 +732,9 @@ class FluidCloudModule(private val service: Service) {
             .setContentText(contentText)
             .setDeleteIntent(deletePendingIntent)
             .addAction(R.drawable.ic_fluid_stop, service.getString(R.string.fluid_cloud_disconnect), stopPendingIntent)
+            .apply {
+                if (modeAction) addAction(R.drawable.ic_fluid_switch, modeActionLabel(mode), modeTogglePendingIntent)
+            }
             .setCustomContentView(compact)
 
         // 展开卡只有上传 / 下载 / 占比 / 累计流量，「显示流量」关闭时不提供展开卡
@@ -706,6 +859,9 @@ class FluidCloudModule(private val service: Service) {
         private const val UPDATE_INTERVAL_MS = 10_000L
         private const val CREATE_RETRY_INTERVAL_MS = 30_000L
         private const val MAX_BRIDGE_FAILURES = 3
+
+        /** 当前节点名称的重查间隔 */
+        private const val NODE_QUERY_INTERVAL_MS = 2_000L
 
         /** 上一次发布后超过这个时间仍查不到通知，才认定是被系统回收了 */
         private const val RECOVER_AFTER_MS = 8_000L
