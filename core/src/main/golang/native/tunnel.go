@@ -91,6 +91,11 @@ func patchSelector(selector, name C.c_string) C.int {
 	return 0
 }
 
+//export proxyDelay
+func proxyDelay(name, url C.c_string, timeoutMs C.int) C.int {
+	return C.int(tunnel.ProxyDelay(C.GoString(name), C.GoString(url), int(timeoutMs)))
+}
+
 //export queryProviders
 func queryProviders() *C.char {
 	return marshalJson(tunnel.QueryProviders())

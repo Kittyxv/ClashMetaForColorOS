@@ -48,12 +48,31 @@
         android:paddingStart="@{self.surface.insets.start}"
         android:paddingEnd="@{self.surface.insets.end}">
 
+        <!-- 主页壁纸与暗化遮罩：位于内容下层，由 MainDesign.applyAppearance() 控制显示 -->
+        <ImageView
+            android:id="@+id/wallpaper_view"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop"
+            android:visibility="gone" />
+
+        <View
+            android:id="@+id/wallpaper_dim"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@android:color/black"
+            android:importantForAccessibility="no"
+            android:visibility="gone" />
+
         <ScrollView
+            android:id="@+id/scroll_root"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:scrollbars="none">
 
             <LinearLayout
+                android:id="@+id/dashboard_content"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:animateLayoutChanges="true"
@@ -171,7 +190,7 @@
                 <LinearLayout
                     android:id="@+id/speed_card"
                     style="@style/Widget.Fluid.DashboardCard"
-                    android:visibility="@{clashRunning ? View.VISIBLE : View.GONE}">
+                    android:visibility="gone">
 
                     <LinearLayout style="@style/Widget.Fluid.DashboardCardHeader">
 
@@ -295,12 +314,13 @@
 
                 <!-- 出站模式 + 流量统计：两张半宽卡片，高度对齐 -->
                 <LinearLayout
+                    android:id="@+id/mode_traffic_row"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/dashboard_card_spacing"
                     android:baselineAligned="false"
                     android:orientation="horizontal"
-                    android:visibility="@{clashRunning ? View.VISIBLE : View.GONE}">
+                    android:visibility="gone">
 
                     <LinearLayout
                         android:id="@+id/mode_card"
@@ -649,7 +669,7 @@
                 <LinearLayout
                     android:id="@+id/ip_card"
                     style="@style/Widget.Fluid.DashboardCard"
-                    android:visibility="@{clashRunning ? View.VISIBLE : View.GONE}">
+                    android:visibility="gone">
 
                     <LinearLayout style="@style/Widget.Fluid.DashboardCardHeader">
 
@@ -692,7 +712,7 @@
                 <LinearLayout
                     android:id="@+id/latency_card"
                     style="@style/Widget.Fluid.DashboardCard"
-                    android:visibility="@{clashRunning ? View.VISIBLE : View.GONE}">
+                    android:visibility="gone">
 
                     <LinearLayout style="@style/Widget.Fluid.DashboardCardHeader">
 

@@ -202,6 +202,18 @@ Java_com_github_kr328_clash_core_bridge_Bridge_nativeHealthCheckAll(JNIEnv *env,
     healthCheckAll();
 }
 
+JNIEXPORT jint JNICALL
+Java_com_github_kr328_clash_core_bridge_Bridge_nativeProxyDelay(JNIEnv *env, jobject thiz,
+                                                                 jstring name, jstring url,
+                                                                 jint timeout_ms) {
+    TRACE_METHOD();
+
+    scoped_string _name = get_string(name);
+    scoped_string _url = get_string(url);
+
+    return (jint) proxyDelay(_name, _url, (int) timeout_ms);
+}
+
 JNIEXPORT jboolean JNICALL
 Java_com_github_kr328_clash_core_bridge_Bridge_nativePatchSelector(JNIEnv *env, jobject thiz,
                                                                    jstring selector, jstring name) {

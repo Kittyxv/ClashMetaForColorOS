@@ -76,6 +76,12 @@ class ClashManager(private val context: Context) : IClashManager,
         return Clash.healthCheck(group).await()
     }
 
+    override suspend fun proxyDelay(name: String, url: String, timeoutMs: Int): Int {
+        return withContext(Dispatchers.IO) {
+            Clash.proxyDelay(name, url, timeoutMs)
+        }
+    }
+
     override suspend fun updateProvider(type: Provider.Type, name: String) {
         return Clash.updateProvider(type, name).await()
     }

@@ -443,6 +443,7 @@
     <string name="dashboard_node">Current node</string>
     <string name="dashboard_node_detail">%1$s · %2$d ms</string>
     <string name="dashboard_node_optimizing">Testing speed and picking the fastest node…</string>
+    <string name="dashboard_node_optimizing_best">Testing… fastest %1$d ms</string>
     <string name="dashboard_node_optimized">Switched to %1$s · %2$d ms</string>
     <string name="dashboard_node_optimize_failed">No reachable node found</string>
     <string name="dashboard_node_optimize_desc">Test and pick the fastest node</string>
@@ -460,5 +461,50 @@
     <string name="dashboard_sub_update_failed">Failed to update subscription</string>
     <string name="fluid_cloud_show_node">Show current node</string>
     <string name="fluid_cloud_show_node_summary">Expanded card shows the selected node under the title</string>
+    <string name="proxy_timeout">Timeout</string>
+    <string name="proxy_testing">Testing %1$s…</string>
+
+    <!-- 主页外观（自定义主题色 / 壁纸 / 卡片显示 / AMOLED） -->
+    <string name="accent_custom">Custom</string>
+    <string name="accent_custom_light">Light theme color</string>
+    <string name="accent_custom_dark">Dark theme color</string>
+    <string name="amoled_black">AMOLED pure black</string>
+    <string name="amoled_black_summary">Use pure black background and cards in dark mode</string>
+    <string name="dashboard_appearance">Home appearance</string>
+    <string name="home_wallpaper_pick">Choose home wallpaper</string>
+    <string name="home_wallpaper_picked">Wallpaper selected, tap to change</string>
+    <string name="home_wallpaper_not_picked">Pick an image from gallery</string>
+    <string name="home_wallpaper_remove">Remove home wallpaper</string>
+    <string name="home_wallpaper_remove_summary">Delete the selected wallpaper</string>
+    <string name="home_wallpaper_pick_failed">Failed to set wallpaper</string>
+    <string name="home_wallpaper_enabled">Enable home wallpaper</string>
+    <string name="home_wallpaper_enabled_summary">Show the wallpaper behind home cards</string>
+    <string name="home_wallpaper_blur">Wallpaper blur</string>
+    <string name="home_wallpaper_blur_off">Off</string>
+    <string name="home_wallpaper_dim">Background dim</string>
+    <string name="home_card_alpha_light">Card opacity (light)</string>
+    <string name="home_card_alpha_dark">Card opacity (dark)</string>
+    <string name="format_slider_dp">%1$d dp</string>
+    <string name="format_slider_percent">%1$d%%</string>
+    <string name="dashboard_cards">Home cards</string>
+    <string name="home_show_node">Current node</string>
+    <string name="home_show_speed">Network speed</string>
+    <string name="home_show_mode_traffic">Mode &amp; traffic</string>
+    <string name="home_show_subscription">Subscription</string>
+    <string name="home_show_ip">Current IP</string>
+    <string name="home_show_latency">Connectivity</string>
+    <string name="home_show_summary">Show this card on the home page</string>
+    <string name="theme_appearance">Appearance</string>
+    <string name="home_card_order">Home card order</string>
+    <string name="home_card_order_summary">Drag to reorder cards, or long-press a card on the home page</string>
+    <string name="home_card_order_reset">Reset</string>
+    <string name="home_card_entry">Entries (proxy / profiles / providers)</string>
+    <string name="home_card_more">More (logs / settings / help / about)</string>
+
+    <!-- 首次启动免责声明 -->
+    <string name="disclaimer_title">Disclaimer</string>
+    <string name="disclaimer_agree">Agree &amp; continue</string>
+    <string name="disclaimer_disagree">Decline &amp; exit</string>
+    <string name="disclaimer_message">Please read the following carefully before using ClashMetaForColorOS. By tapping “Agree &amp; continue”, you confirm that you have read, understood and accepted all terms below. If you do not agree, tap “Decline &amp; exit”.\n\n1. This app is an open-source network proxy client modified from ClashMetaForAndroid / mihomo under the GPL-3.0 license, provided for learning, research and lawful personal use only.\n\n2. This app does not include, provide or sell any proxy nodes, subscription links or network services, and operates no servers. All profiles and subscriptions are imported by users themselves, and users are solely responsible for their source and legality.\n\n3. Use of network proxy services may be subject to the laws and regulations of your country or region. You must understand and comply with local laws and must not use this app for any illegal purpose, including but not limited to harming network security, spreading illegal information or infringing the rights of others.\n\n4. You use this app at your own risk. The developer is not liable for any direct or indirect loss arising from the use of or inability to use this app, and provides no express or implied warranty.\n\n5. This app is not affiliated with OPPO / ColorOS or the original Clash authors; all related names and trademarks belong to their respective owners.\n\nIf you are unsure about the applicable rules in your region, please exit and stop using this app immediately.</string>
 
 </resources>

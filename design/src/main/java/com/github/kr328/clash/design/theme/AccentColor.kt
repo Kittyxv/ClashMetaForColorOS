@@ -23,6 +23,9 @@ enum class AccentColor(
     /** 跟随壁纸：Android 12+ 取系统动态配色（`values-v31/themes.xml`） */
     System(R.string.accent_follow_wallpaper, R.style.FluidAccentOverlaySystemLight, R.style.FluidAccentOverlaySystemDark),
 
+    /** 自定义：浅色 / 深色各一个颜色，由 RuntimeColorOverride 覆盖 @color/fluid_accent_custom_* */
+    Custom(R.string.accent_custom, R.style.FluidAccentOverlayCustomLight, R.style.FluidAccentOverlayCustomDark),
+
     Blue(R.string.accent_blue, R.style.FluidAccentOverlayBlueLight, R.style.FluidAccentOverlayBlueDark),
     Cyan(R.string.accent_cyan, R.style.FluidAccentOverlayCyanLight, R.style.FluidAccentOverlayCyanDark),
     Green(R.string.accent_green, R.style.FluidAccentOverlayGreenLight, R.style.FluidAccentOverlayGreenDark),
@@ -31,9 +34,13 @@ enum class AccentColor(
     Pink(R.string.accent_pink, R.style.FluidAccentOverlayPinkLight, R.style.FluidAccentOverlayPinkDark),
     Purple(R.string.accent_purple, R.style.FluidAccentOverlayPurpleLight, R.style.FluidAccentOverlayPurpleDark);
 
-    /** 「跟随壁纸」依赖 Android 12+ 的系统动态取色，低版本不提供 */
+    /** 「跟随壁纸」依赖 Android 12+ 的系统动态取色，「自定义」依赖 Android 11+ 的 ResourcesLoader，低版本不提供 */
     val isAvailable: Boolean
-        get() = this != System || Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+        get() = when (this) {
+            System -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+            Custom -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+            else -> true
+        }
 
     /** 在已应用明暗主题的 Activity 上叠加主题色；「原版」不做任何改动 */
     fun applyTo(activity: Activity, dark: Boolean) {

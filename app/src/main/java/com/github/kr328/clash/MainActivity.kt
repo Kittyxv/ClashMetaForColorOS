@@ -2,9 +2,12 @@ package com.github.kr328.clash
 
 import android.content.Intent
 import android.content.pm.PackageManager
+import androidx.appcompat.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.os.Build
 import android.os.Bundle
 import android.os.PersistableBundle
+import android.os.SystemClock
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.core.app.ActivityCompat
@@ -28,16 +31,27 @@ import com.github.kr328.clash.util.withProfile
 import com.github.kr328.clash.core.bridge.*
 import com.github.kr328.clash.service.model.Profile
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
 import com.github.kr328.clash.design.R as DesignR
 
 class MainActivity : BaseActivity<MainDesign>() {
     override suspend fun main() {
+        if (!ensureDisclaimerAccepted()) {
+            finish()
+            return
+        }
+
         val design = MainDesign(this)
 
         setContentDesign(design)
@@ -141,7 +155,38 @@ class MainActivity : BaseActivity<MainDesign>() {
         }
     }
 
+    /** 首次启动展示免责声明，必须明确同意后才能继续使用 */
+    private suspend fun ensureDisclaimerAccepted(): Boolean {
+        if (uiStore.disclaimerAccepted) return true
+
+        val accepted = withContext(Dispatchers.Main) {
+            suspendCoroutine<Boolean> { continuation ->
+                val dialog: AlertDialog = MaterialAlertDialogBuilder(this@MainActivity)
+                    .setTitle(DesignR.string.disclaimer_title)
+                    .setMessage(DesignR.string.disclaimer_message)
+                    .setCancelable(false)
+                    .setPositiveButton(DesignR.string.disclaimer_agree) { _, _ ->
+                        continuation.resume(true)
+                    }
+                    .setNegativeButton(DesignR.string.disclaimer_disagree) { _, _ ->
+                        continuation.resume(false)
+                    }
+                    .create()
+
+                dialog.setCanceledOnTouchOutside(false)
+                dialog.show()
+            }
+        }
+
+        if (accepted) {
+            uiStore.disclaimerAccepted = true
+        }
+
+        return accepted
+    }
+
     private suspend fun MainDesign.fetch() {
+        applyAppearance()
         setClashRunning(clashRunning)
 
         val state = withClash {
@@ -195,39 +240,102 @@ class MainActivity : BaseActivity<MainDesign>() {
         )
     }
 
-    // 一键「测速并切最快」：对主 Selector 组做健康检查，取延迟最低的可用节点并切换
+    // 一键「测速并切最快」：对主 Selector 组里的每个节点单独并发测速，边测边挑最快
     private suspend fun optimizeNode(design: MainDesign) {
         if (!design.startNodeOptimize()) return
 
         val result = try {
-            withTimeoutOrNull(OPTIMIZE_TIMEOUT_MS) {
-                withClash {
-                    val groupName = queryProxyGroupNames(true).ifEmpty { queryProxyGroupNames(false) }.firstOrNull()
-                        ?: return@withClash null
+            val groupName = withClash {
+                queryProxyGroupNames(true).ifEmpty { queryProxyGroupNames(false) }
+            }.firstOrNull()
 
-                    healthCheck(groupName)
-
-                    val group = queryProxyGroup(groupName, ProxySort.Delay)
-                    val best = group.proxies.firstOrNull { it.isSpeedTestCandidate() }
-                        ?: return@withClash null
-
-                    if (!patchSelector(groupName, best.name)) {
-                        return@withClash null
-                    }
-
-                    MainDesign.NodeInfo(
-                        group = groupName,
-                        name = best.name,
-                        title = best.title.ifBlank { best.name },
-                        delay = best.delay,
-                    )
-                }
-            }
+            if (groupName == null) null else pickFastestNode(groupName, design)
         } catch (_: Throwable) {
             null
         }
 
         design.finishNodeOptimize(result)
+    }
+
+    /**
+     * 并发测速并挑最快节点：
+     * 每个候选节点各自走一次短超时 [PROXY_TEST_TIMEOUT_MS] 的 URL 测速，谁先回来先更新；
+     * 拿到可用结果后稳定 [OPTIMIZE_SETTLE_MS] 没有更快的就立刻切换，不再等死节点 5 秒超时，
+     * 整体最多等 [OPTIMIZE_MAX_WAIT_MS]。
+     */
+    private suspend fun pickFastestNode(groupName: String, design: MainDesign): MainDesign.NodeInfo? {
+        val group = withClash { queryProxyGroup(groupName, ProxySort.Default) }
+        val targets = group.proxies.filter { it.isSpeedTestCandidate() }
+
+        if (targets.isEmpty()) return null
+
+        var best: MainDesign.NodeInfo? = null
+        var bestAt = 0L
+        val startedAt = SystemClock.elapsedRealtime()
+        val results = Channel<Pair<Proxy, Int>>(Channel.UNLIMITED)
+        val limit = Semaphore(PROXY_TEST_CONCURRENCY)
+
+        return coroutineScope {
+            val jobs = targets.map { proxy ->
+                launch(Dispatchers.IO) {
+                    val delay = try {
+                        limit.withPermit {
+                            withClash { proxyDelay(proxy.name, "", PROXY_TEST_TIMEOUT_MS) }
+                        }
+                    } catch (_: Throwable) {
+                        -1
+                    }
+
+                    results.trySend(proxy to delay)
+                }
+            }
+
+            try {
+                var received = 0
+
+                while (received < targets.size) {
+                    val now = SystemClock.elapsedRealtime()
+                    val deadline = if (best != null) {
+                        minOf(bestAt + OPTIMIZE_SETTLE_MS, startedAt + OPTIMIZE_MAX_WAIT_MS)
+                    } else {
+                        startedAt + OPTIMIZE_MAX_WAIT_MS
+                    }
+
+                    if (now >= deadline) break
+
+                    val item = withTimeoutOrNull(deadline - now) { results.receive() } ?: break
+                    received++
+
+                    val (proxy, delay) = item
+                    if (delay > 0) {
+                        val current = best
+
+                        if (current == null || delay < current.delay) {
+                            best = MainDesign.NodeInfo(
+                                group = groupName,
+                                name = proxy.name,
+                                title = proxy.title.ifBlank { proxy.name },
+                                delay = delay,
+                            )
+                            bestAt = SystemClock.elapsedRealtime()
+                            design.updateNodeOptimizeBest(delay)
+                        }
+                    }
+                }
+            } finally {
+                jobs.forEach { it.cancel() }
+            }
+
+            val chosen = best ?: return@coroutineScope null
+
+            val ok = try {
+                withClash { patchSelector(groupName, chosen.name) }
+            } catch (_: Throwable) {
+                false
+            }
+
+            if (ok) chosen else null
+        }
     }
 
     private suspend fun MainDesign.fetchTraffic() {
@@ -353,13 +461,23 @@ class MainActivity : BaseActivity<MainDesign>() {
     }
 
     companion object {
-        private const val OPTIMIZE_TIMEOUT_MS = 20_000L
+        /** 单个节点测速的超时（毫秒），比内核默认的 5s 短，死节点不拖时间 */
+        private const val PROXY_TEST_TIMEOUT_MS = 1500
 
-        /** 不参与「切最快」的特殊出站 */
-        private val NON_PROXY_TYPES = setOf("direct", "reject", "rejectdrop", "pass", "compatible", "dns")
+        /** 同时测速的节点数上限 */
+        private const val PROXY_TEST_CONCURRENCY = 12
+
+        /** 出现最快结果后，再等这么久没有更快的就立即切换 */
+        private const val OPTIMIZE_SETTLE_MS = 500L
+
+        /** 一次「测速并切最快」整体最多等待的时间 */
+        private const val OPTIMIZE_MAX_WAIT_MS = 3000L
+
+        /** 不参与测速的特殊出站 */
+        private val SPECIAL_TYPES = setOf("direct", "reject", "rejectdrop", "pass", "compatible", "dns")
 
         private fun Proxy.isSpeedTestCandidate(): Boolean {
-            return !isGroup && delay > 0 && type.lowercase() !in NON_PROXY_TYPES
+            return !isGroup && type.lowercase() !in SPECIAL_TYPES
         }
     }
 }

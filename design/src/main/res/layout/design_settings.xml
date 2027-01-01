@@ -28,6 +28,25 @@
                 android:paddingTop="@{(float) self.surface.insets.top + @dimen/toolbar_height}"
                 android:paddingBottom="@{self.surface.insets.bottom}">
 
+                <!-- 主题外观：独立分组卡片 -->
+                <LinearLayout
+                    android:id="@+id/theme_group"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/preference_group_margin_horizontal"
+                    android:layout_marginTop="@dimen/preference_group_margin_vertical"
+                    android:layout_marginEnd="@dimen/preference_group_margin_horizontal"
+                    android:background="@drawable/bg_preference_group"
+                    android:orientation="vertical">
+
+                    <com.github.kr328.clash.design.view.ActionLabel
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:onClick="@{() -> self.request(Request.StartTheme)}"
+                        app:icon="@drawable/ic_fluid_palette"
+                        app:text="@string/theme_appearance" />
+                </LinearLayout>
+
                 <!-- ColorOS 式分组卡片 -->
                 <LinearLayout
                     android:id="@+id/settings_group"

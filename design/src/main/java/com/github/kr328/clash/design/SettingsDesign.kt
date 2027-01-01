@@ -10,7 +10,7 @@ import com.github.kr328.clash.design.util.root
 
 class SettingsDesign(context: Context) : Design<SettingsDesign.Request>(context) {
     enum class Request {
-        StartApp, StartNetwork, StartOverride, StartMetaFeature,
+        StartTheme, StartApp, StartNetwork, StartOverride, StartMetaFeature,
     }
 
     private val binding = DesignSettingsBinding
@@ -28,6 +28,7 @@ class SettingsDesign(context: Context) : Design<SettingsDesign.Request>(context)
 
         // 分组卡片里的条目用直角水波纹，按卡片圆角裁掉
         binding.settingsGroup.clipToOutline = true
+        binding.themeGroup.clipToOutline = true
     }
 
     fun request(request: Request) {

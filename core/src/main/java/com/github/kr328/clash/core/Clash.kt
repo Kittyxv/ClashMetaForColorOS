@@ -129,6 +129,15 @@ object Clash {
         Bridge.nativeHealthCheckAll()
     }
 
+    /**
+     * 对单个节点（或分组）做一次 URL 测速，返回毫秒延迟；失败/超时返回 -1。
+     * 结果会写入该节点的延迟历史，随后 [queryGroup] 即可读到新延迟。
+     * @param url 测试地址，空字符串使用内核默认测速地址
+     */
+    fun proxyDelay(name: String, url: String = "", timeoutMs: Int = 2000): Int {
+        return Bridge.nativeProxyDelay(name, url, timeoutMs)
+    }
+
     fun patchSelector(selector: String, name: String): Boolean {
         return Bridge.nativePatchSelector(selector, name)
     }

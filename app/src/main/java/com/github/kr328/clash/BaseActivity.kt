@@ -2,6 +2,7 @@ package com.github.kr328.clash
 
 import android.app.ActivityManager
 import android.content.res.Configuration
+import android.content.res.loader.ResourcesLoader
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -17,6 +18,7 @@ import com.github.kr328.clash.design.Design
 import com.github.kr328.clash.design.model.DarkMode
 import com.github.kr328.clash.design.store.UiStore
 import com.github.kr328.clash.design.theme.AccentColor
+import com.github.kr328.clash.design.theme.RuntimeColorOverride
 import com.github.kr328.clash.design.ui.DayNight
 import com.github.kr328.clash.design.util.resolveThemedBoolean
 import com.github.kr328.clash.design.util.resolveThemedColor
@@ -206,7 +208,15 @@ abstract class BaseActivity<D : Design<*>> : AppCompatActivity(),
         }
 
         // 主题色：在明暗主题之上叠加 colorPrimary 等属性；「原版配色」不叠加
+        if (uiStore.accentColor == AccentColor.Custom) {
+            installCustomAccentOverride()
+        }
         uiStore.accentColor.applyTo(this, dayNight == DayNight.Night)
+
+        // AMOLED 纯黑：深色模式下把窗口背景和表面色换成纯黑
+        if (dayNight == DayNight.Night && uiStore.amoledBlack) {
+            theme.applyStyle(R.style.AppThemeAmoled, true)
+        }
 
         syncFluidCloudAccent()
 
@@ -225,6 +235,33 @@ abstract class BaseActivity<D : Design<*>> : AppCompatActivity(),
         }
 
         this.dayNight = dayNight
+    }
+
+    private var customAccentLoader: ResourcesLoader? = null
+
+    /** 自定义主题色：把主题叠层引用的 @color/fluid_accent_custom_* 在运行时替换成用户选择的颜色 */
+    private fun installCustomAccentOverride() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+
+        try {
+            customAccentLoader?.let { loader ->
+                runCatching { resources.removeLoaders(loader) }
+            }
+
+            val light = uiStore.customAccentLight or 0xFF000000.toInt()
+            val dark = uiStore.customAccentDark or 0xFF000000.toInt()
+            val loader = RuntimeColorOverride.createLoader(
+                this,
+                mapOf(
+                    R.color.fluid_accent_custom_light to light,
+                    R.color.fluid_accent_custom_dark to dark,
+                )
+            ) ?: return
+
+            resources.addLoaders(loader)
+            customAccentLoader = loader
+        } catch (_: Throwable) {
+        }
     }
 
     // 流体云胶囊 / 卡片跟随主题色：把叠加后的主色交给服务进程（只在变化时写入）；「原版配色」写 0，服务端用默认蓝

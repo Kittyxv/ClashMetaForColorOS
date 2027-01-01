@@ -115,7 +115,7 @@ func QueryProxyGroup(name string, sortMode SortMode, uiSubtitlePattern *regexp2.
 		wrapper := &sortableProxyList{
 			list: proxies,
 			less: func(a, b *Proxy) bool {
-				return a.Delay < b.Delay
+				return sortDelay(a.Delay) < sortDelay(b.Delay)
 			},
 		}
 
@@ -184,20 +184,28 @@ func convertProxies(proxies []C.Proxy, uiSubtitlePattern *regexp2.Regexp) []*Pro
 			}
 		}
 		testURL := "https://www.gstatic.com/generate_204"
+		tested := false
 		for k := range p.ExtraDelayHistories() {
 			if len(k) > 0 {
 				testURL = k
+				tested = true
 				break
 			}
 		}
 		_, isGroup := p.Adapter().(outboundgroup.ProxyGroup)
+
+		delay := int(p.LastDelayForTestUrl(testURL))
+		if tested && delay >= 0xffff {
+			// 测过但失败 / 超时：用 -1 与「从未测过」（65535）区分，界面显示「超时」
+			delay = -1
+		}
 
 		result = append(result, &Proxy{
 			Name:     name,
 			Title:    strings.TrimSpace(title),
 			Subtitle: strings.TrimSpace(subtitle),
 			Type:     p.Type().String(),
-			Delay:    int(p.LastDelayForTestUrl(testURL)),
+			Delay:    delay,
 			IsGroup:  isGroup,
 		})
 	}
@@ -245,4 +253,12 @@ func collectProviders(providers []provider.ProxyProvider, uiSubtitlePattern *reg
 	}
 
 	return result
+}
+
+// sortDelay 把超时（-1）与未测（65535）排到可用延迟之后
+func sortDelay(delay int) int {
+	if delay < 0 {
+		return 1 << 30
+	}
+	return delay
 }

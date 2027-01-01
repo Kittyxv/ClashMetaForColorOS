@@ -57,3 +57,8 @@
     boolean getDEBUG() return false;
     boolean getRECOVER_STACK_TRACES() return false;
 }
+
+# 自定义主题色：通过反射调用 Material 内部颜色表生成器，保留类名避免被裁剪
+-keep class com.google.android.material.color.ColorResourcesLoaderCreator { *; }
+-keep class com.google.android.material.color.ColorResourcesTableCreator { *; }
+-keep class com.google.android.material.color.ColorResourcesTableCreator$* { *; }

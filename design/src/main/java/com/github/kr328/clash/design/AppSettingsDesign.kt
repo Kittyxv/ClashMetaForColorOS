@@ -9,10 +9,8 @@ import android.provider.Settings
 import android.view.View
 import com.github.kr328.clash.design.databinding.DesignSettingsCommonBinding
 import com.github.kr328.clash.design.model.Behavior
-import com.github.kr328.clash.design.model.DarkMode
 import com.github.kr328.clash.design.preference.*
 import com.github.kr328.clash.design.store.UiStore
-import com.github.kr328.clash.design.theme.AccentColor
 import com.github.kr328.clash.design.util.applyFrom
 import com.github.kr328.clash.design.util.bindAppBarElevation
 import com.github.kr328.clash.design.util.layoutInflater
@@ -54,39 +52,6 @@ class AppSettingsDesign(
                 title = R.string.auto_restart,
                 summary = R.string.allow_clash_auto_restart,
             )
-
-            category(R.string.interface_)
-
-            selectableList(
-                value = uiStore::darkMode,
-                values = DarkMode.values(),
-                valuesText = arrayOf(
-                    R.string.follow_system_android_10,
-                    R.string.always_light,
-                    R.string.always_dark
-                ),
-                icon = R.drawable.ic_baseline_brightness_4,
-                title = R.string.dark_mode
-            ) {
-                listener = OnChangedListener {
-                    requests.trySend(Request.ReCreateAllActivities)
-                }
-            }
-
-            // 「跟随壁纸」只在 Android 12+ 列出
-            val accentColors = AccentColor.values().filter { it.isAvailable }.toTypedArray()
-
-            selectableList(
-                value = uiStore::accentColor,
-                values = accentColors,
-                valuesText = accentColors.map { it.labelRes }.toTypedArray(),
-                icon = R.drawable.ic_fluid_palette,
-                title = R.string.theme_color
-            ) {
-                listener = OnChangedListener {
-                    requests.trySend(Request.ReCreateAllActivities)
-                }
-            }
 
             category(R.string.service)
 

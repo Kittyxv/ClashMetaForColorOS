@@ -5,6 +5,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Rect
 import com.github.kr328.clash.core.model.Proxy
+import com.github.kr328.clash.design.R
 import com.github.kr328.clash.design.model.ProxyState
 import kotlin.math.absoluteValue
 import kotlin.math.max
@@ -22,8 +23,17 @@ class ProxyViewState(
     var title: String = ""
     var subtitle: String = ""
     var delayText: String = ""
+    var timedOut: Boolean = false
     var background: Int = config.unselectedBackground
     var controls: Int = config.unselectedControl
+
+    /** 延迟文字颜色：正常跟随前景色，超时用错误色（选中态保持选中前景色保证可读） */
+    val delayTextColor: Int
+        get() = if (timedOut) {
+            if (selected) config.selectedControl else config.timeoutControl
+        } else {
+            controls
+        }
 
     private var delay: Int = 0
     private var selected: Boolean = false
@@ -58,7 +68,12 @@ class ProxyViewState(
 
         if (delay != proxy.delay) {
             delay = proxy.delay
-            delayText = if (proxy.delay in 0..Short.MAX_VALUE) proxy.delay.toString() else ""
+            timedOut = proxy.delay == -1
+            delayText = when {
+                proxy.delay in 0..Short.MAX_VALUE -> proxy.delay.toString()
+                timedOut -> config.context.getString(R.string.proxy_timeout)
+                else -> ""
+            }
         }
 
         if (parentNow !== parent.now) {

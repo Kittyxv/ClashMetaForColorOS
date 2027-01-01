@@ -329,6 +329,7 @@
     <string name="dashboard_node">目前節點</string>
     <string name="dashboard_node_detail">%1$s · %2$d ms</string>
     <string name="dashboard_node_optimizing">正在測速並選擇最快節點…</string>
+    <string name="dashboard_node_optimizing_best">正在測速… 最快 %1$d ms</string>
     <string name="dashboard_node_optimized">已切換到 %1$s · %2$d ms</string>
     <string name="dashboard_node_optimize_failed">沒有可用節點</string>
     <string name="dashboard_node_optimize_desc">測速並選擇最快節點</string>
@@ -346,5 +347,50 @@
     <string name="dashboard_sub_update_failed">訂閱更新失敗</string>
     <string name="fluid_cloud_show_node">顯示目前節點</string>
     <string name="fluid_cloud_show_node_summary">展開卡片在標題下方顯示目前選取的節點名稱</string>
+    <string name="proxy_timeout">逾時</string>
+    <string name="proxy_testing">正在測速 %1$s…</string>
+
+    <!-- 主頁外觀（自訂主題色 / 桌布 / 卡片顯示 / AMOLED） -->
+    <string name="accent_custom">自訂</string>
+    <string name="accent_custom_light">淺色模式主題色</string>
+    <string name="accent_custom_dark">深色模式主題色</string>
+    <string name="amoled_black">AMOLED 純黑</string>
+    <string name="amoled_black_summary">深色模式使用純黑背景與卡片，OLED 螢幕更省電</string>
+    <string name="dashboard_appearance">主頁外觀</string>
+    <string name="home_wallpaper_pick">選擇主頁桌布</string>
+    <string name="home_wallpaper_picked">已選擇桌布，點擊更換</string>
+    <string name="home_wallpaper_not_picked">點擊從相簿選擇一張圖片</string>
+    <string name="home_wallpaper_remove">移除主頁桌布</string>
+    <string name="home_wallpaper_remove_summary">刪除已選擇的主頁桌布</string>
+    <string name="home_wallpaper_pick_failed">設定桌布失敗</string>
+    <string name="home_wallpaper_enabled">啟用主頁桌布</string>
+    <string name="home_wallpaper_enabled_summary">在主頁卡片後面顯示自訂桌布</string>
+    <string name="home_wallpaper_blur">桌布模糊</string>
+    <string name="home_wallpaper_blur_off">關閉</string>
+    <string name="home_wallpaper_dim">背景暗化</string>
+    <string name="home_card_alpha_light">淺色卡片透明度</string>
+    <string name="home_card_alpha_dark">深色卡片透明度</string>
+    <string name="format_slider_dp">%1$d dp</string>
+    <string name="format_slider_percent">%1$d%%</string>
+    <string name="dashboard_cards">主頁卡片顯示</string>
+    <string name="home_show_node">目前節點</string>
+    <string name="home_show_speed">網路速度</string>
+    <string name="home_show_mode_traffic">出站模式與流量統計</string>
+    <string name="home_show_subscription">訂閱資訊</string>
+    <string name="home_show_ip">目前 IP</string>
+    <string name="home_show_latency">網路連線</string>
+    <string name="home_show_summary">在主頁顯示這張卡片</string>
+    <string name="theme_appearance">主題外觀</string>
+    <string name="home_card_order">主頁卡片順序</string>
+    <string name="home_card_order_summary">拖動調整順序；也可以直接在主頁長按卡片</string>
+    <string name="home_card_order_reset">恢復預設</string>
+    <string name="home_card_entry">入口卡片（代理 / 設定檔 / 外部資源）</string>
+    <string name="home_card_more">更多入口（日誌 / 設定 / 說明 / 關於）</string>
+
+    <!-- 首次启动免责声明 -->
+    <string name="disclaimer_title">免責聲明</string>
+    <string name="disclaimer_agree">同意並繼續</string>
+    <string name="disclaimer_disagree">不同意並退出</string>
+    <string name="disclaimer_message">使用 ClashMetaForColorOS 前，請仔細閱讀以下內容。點擊「同意並繼續」即表示你已閱讀、理解並同意下列全部條款；如不同意，請點擊「不同意並退出」。\n\n1. 本應用是基於 ClashMetaForAndroid / mihomo 修改的開源網路代理客戶端，遵循 GPL-3.0 協議，僅供學習、研究與個人合法使用。\n\n2. 本應用不包含、不提供、不販售任何代理節點、訂閱連結或網路服務，也不營運任何伺服器。應用內的設定、訂閱均由使用者自行匯入，其來源與合法性由使用者自行負責。\n\n3. 使用網路代理服務可能受到你所在國家或地區的法律法規約束。你應當自行瞭解並遵守當地法律，不得將本應用用於任何違法違規用途，包括但不限於危害網路安全、傳播違法資訊、侵犯他人合法權益等。\n\n4. 因使用或無法使用本應用而產生的一切後果與風險，均由使用者自行承擔。開發者不對任何直接或間接損失承擔責任，也不提供任何形式的明示或默示擔保。\n\n5. 本應用與 OPPO / ColorOS 官方及 Clash 原專案作者無任何關聯，相關名稱與商標歸各自權利人所有。\n\n如果你不確定所在地區的相關規定，請立即退出並停止使用本應用。</string>
 
 </resources>

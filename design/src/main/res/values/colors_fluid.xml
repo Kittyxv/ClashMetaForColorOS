@@ -20,4 +20,8 @@
     <color name="fluid_accent_pink_dark">#D63A7A</color>
     <color name="fluid_accent_purple_dark">#8256F0</color>
 
+    <!-- 自定义主题色：实际颜色由 RuntimeColorOverride 在运行时覆盖（API 30+），这里只是默认占位 -->
+    <color name="fluid_accent_custom_light">#3B6FD4</color>
+    <color name="fluid_accent_custom_dark">#2F6FE0</color>
+
 </resources>

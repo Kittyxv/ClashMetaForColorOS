@@ -36,6 +36,7 @@ class ProxyDesign(
         data class Reload(val index: Int) : Request()
         data class Select(val index: Int, val name: String) : Request()
         data class UrlTest(val index: Int) : Request()
+        data class UrlTestSingle(val index: Int, val name: String) : Request()
     }
 
     private val binding = DesignProxyBinding
@@ -63,18 +64,24 @@ class ProxyDesign(
 
     override val root: View = binding.root
 
+    /**
+     * @param keepTesting 测速过程中的渐进刷新时为 true，保留加载状态，等全部测完再传 false 收尾
+     */
     suspend fun updateGroup(
         position: Int,
         proxies: List<Proxy>,
         selectable: Boolean,
         parent: ProxyState,
-        links: Map<String, ProxyState>
+        links: Map<String, ProxyState>,
+        keepTesting: Boolean = false,
     ) {
         adapter.updateAdapter(position, proxies, selectable, parent, links)
 
-        adapter.states[position].urlTesting = false
+        if (!keepTesting) {
+            adapter.states[position].urlTesting = false
 
-        updateUrlTestButtonStatus()
+            updateUrlTestButtonStatus()
+        }
     }
 
     suspend fun requestRedrawVisible() {
@@ -116,9 +123,20 @@ class ProxyDesign(
                     surface,
                     config,
                     List(groupNames.size) { index ->
-                        ProxyAdapter(config) { name ->
-                            requests.trySend(Request.Select(index, name))
-                        }
+                        ProxyAdapter(
+                            config,
+                            clicked = { name ->
+                                requests.trySend(Request.Select(index, name))
+                            },
+                            longClicked = { name ->
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.proxy_testing, name),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                                requests.trySend(Request.UrlTestSingle(index, name))
+                            },
+                        )
                     }
                 ) {
                     if (it == currentItem)

@@ -2,13 +2,19 @@ package com.github.kr328.clash.design
 
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.graphics.RenderEffect
+import android.graphics.Shader
+import android.os.Build
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
 import android.view.View
 import android.widget.TextView
+import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
@@ -21,6 +27,10 @@ import com.github.kr328.clash.core.util.trafficUpload
 import com.github.kr328.clash.core.util.uploadBytes
 import com.github.kr328.clash.design.databinding.DesignAboutBinding
 import com.github.kr328.clash.design.databinding.DesignMainBinding
+import com.github.kr328.clash.design.dialog.showCardOrderDialog
+import com.github.kr328.clash.design.model.HomeCard
+import com.github.kr328.clash.design.store.UiStore
+import com.github.kr328.clash.design.theme.HomeTheme
 import com.github.kr328.clash.design.ui.ToastDuration
 import com.github.kr328.clash.design.util.format
 import com.github.kr328.clash.design.util.layoutInflater
@@ -29,12 +39,12 @@ import com.github.kr328.clash.design.util.root
 import com.github.kr328.clash.design.util.toBytesString
 import com.github.kr328.clash.service.model.Profile
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
 import java.net.URL
@@ -83,7 +93,25 @@ class MainDesign(context: Context) : Design<MainDesign.Request>(context) {
 
     private val latencyErrorColor = ContextCompat.getColor(context, R.color.color_error)
 
+    private val uiStore = UiStore(context)
+    private val colorSurface =
+        context.resolveThemedColor(com.google.android.material.R.attr.colorSurface)
+
     private var statusStyle: Boolean? = null
+
+    // ---- 主页外观（壁纸 / 卡片透明度 / AMOLED / 卡片显示开关），由 applyAppearance() 从 UiStore 刷新 ----
+    private var showSpeedCard = true
+    private var showModeTrafficCard = true
+    private var showNodeCard = true
+    private var showSubscriptionCard = true
+    private var showIpCard = true
+    private var showLatencyCard = true
+    private var hasSubscription = false
+    private var wallpaperActive = false
+    private var amoledActive = false
+    private var cardAlphaPercent = 100
+    private var wallpaperSignature = ""
+    private var appliedCardOrder = ""
 
     /** 当前是否已连接（延迟测试 / IP 查询只在连接后进行） */
     private var connected = false
@@ -101,6 +129,7 @@ class MainDesign(context: Context) : Design<MainDesign.Request>(context) {
     /** 主页当前节点卡片 */
     private var nodeInfo: NodeInfo? = null
     private var nodeOptimizing = false
+    private var nodeOptimizeBest = 0
 
     private val latencyTargets = listOf(
         "Google" to "https://www.google.com/generate_204",
@@ -146,6 +175,7 @@ class MainDesign(context: Context) : Design<MainDesign.Request>(context) {
             binding.clashRunning = running
 
             applyStatusStyle(running)
+            updateCardVisibility()
 
             // 延迟测试和 IP 查询只在连接后自动进行；断开时把结果清空
             if (running && !wasConnected) {
@@ -227,8 +257,7 @@ class MainDesign(context: Context) : Design<MainDesign.Request>(context) {
             binding.statusPower.setBackgroundResource(R.drawable.bg_dashboard_chip)
             ImageViewCompat.setImageTintList(binding.statusPower, white)
         } else {
-            binding.statusCard.background =
-                ContextCompat.getDrawable(context, R.drawable.bg_dashboard_card_clickable)
+            binding.statusCard.background = cardBackground(clickable = true)
             binding.statusTitle.setTextColor(stoppedTitleColors)
             binding.statusSummary.setTextColor(stoppedSummaryColors)
             binding.statusPower.setBackgroundResource(R.drawable.bg_dashboard_icon)
@@ -241,9 +270,15 @@ class MainDesign(context: Context) : Design<MainDesign.Request>(context) {
         val radius = context.resources.getDimension(R.dimen.dashboard_card_radius)
         val density = context.resources.displayMetrics.density
 
+        val alpha = currentCardAlpha()
         val base = GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
-            intArrayOf(colorPrimary, ColorUtils.blendARGB(colorPrimary, Color.WHITE, 0.24f)),
+            intArrayOf(
+                ColorUtils.setAlphaComponent(colorPrimary, alpha),
+                ColorUtils.setAlphaComponent(
+                    ColorUtils.blendARGB(colorPrimary, Color.WHITE, 0.24f), alpha
+                ),
+            ),
         )
         base.cornerRadius = radius
 
@@ -283,6 +318,8 @@ class MainDesign(context: Context) : Design<MainDesign.Request>(context) {
         binding.downloadTotal = context.getString(R.string.format_traffic_download, 0L.trafficDownload())
 
         applyStatusStyle(false)
+        applyCardBackgrounds()
+        updateCardVisibility()
 
         binding.latencyRefresh.setOnClickListener {
             request(Request.RefreshLatency)
@@ -301,6 +338,80 @@ class MainDesign(context: Context) : Design<MainDesign.Request>(context) {
                 request(Request.UpdateSubscription)
             }
         }
+
+        applyCardOrder()
+        installCardLongPress()
+    }
+
+    // ===================== 主页卡片顺序（长按卡片或设置里拖动调整） =====================
+
+    private fun cardViews(): Map<HomeCard, View> = mapOf(
+        HomeCard.Speed to binding.speedCard,
+        HomeCard.Node to binding.nodeCard,
+        HomeCard.ModeTraffic to binding.modeTrafficRow,
+        HomeCard.Subscription to binding.subscriptionCard,
+        HomeCard.Entry to binding.entryCard,
+        HomeCard.More to binding.moreCard,
+        HomeCard.Ip to binding.ipCard,
+        HomeCard.Latency to binding.latencyCard,
+    )
+
+    private fun applyCardOrder() {
+        val order = HomeCard.parse(uiStore.homeCardOrder)
+        val encoded = HomeCard.encode(order)
+
+        if (encoded == appliedCardOrder) return
+
+        appliedCardOrder = encoded
+        reorderViews(order)
+    }
+
+    /** 按给定顺序重新排列 dashboard_content 里的卡片（header 与状态卡固定在前两位） */
+    private fun reorderViews(order: List<HomeCard>) {
+        val container = binding.dashboardContent
+        val views = cardViews()
+        val transition = container.layoutTransition
+
+        // 重排时先关掉布局动画，避免全部卡片一起淡出淡入
+        container.layoutTransition = null
+
+        try {
+            views.values.forEach { container.removeView(it) }
+
+            order.forEachIndexed { index, card ->
+                views[card]?.let { view ->
+                    container.addView(view, (2 + index).coerceAtMost(container.childCount))
+                }
+            }
+        } finally {
+            container.layoutTransition = transition
+        }
+    }
+
+    private fun installCardLongPress() {
+        val listener = View.OnLongClickListener {
+            openCardOrderDialog()
+            true
+        }
+
+        cardViews().values.forEach { it.setOnLongClickListener(listener) }
+
+        // 入口卡片里的每一行本身是可点击的，长按也交给卡片排序
+        listOf(binding.entryCard, binding.moreCard).forEach { card ->
+            for (i in 0 until card.childCount) {
+                card.getChildAt(i).setOnLongClickListener(listener)
+            }
+        }
+    }
+
+    private fun openCardOrderDialog() {
+        showCardOrderDialog(
+            context,
+            HomeCard.parse(uiStore.homeCardOrder)
+        ) { order ->
+            uiStore.homeCardOrder = HomeCard.encode(order)
+            applyCardOrder()
+        }
     }
 
     // ===================== 订阅信息卡片 =====================
@@ -312,12 +423,13 @@ class MainDesign(context: Context) : Design<MainDesign.Request>(context) {
         val total = (profile?.total ?: 0L).coerceAtLeast(0L)
         val expire = profile?.expire ?: 0L
 
-        if (!isSubscription || (total <= 0L && expire <= 0L && used <= 0L)) {
-            binding.subscriptionCard.visibility = View.GONE
+        val visible = isSubscription && (total > 0L || expire > 0L || used > 0L)
+        hasSubscription = visible
+        updateCardVisibility()
+
+        if (!visible) {
             return
         }
-
-        binding.subscriptionCard.visibility = View.VISIBLE
 
         if (total > 0L) {
             val remaining = (total - used).coerceAtLeast(0L)
@@ -372,6 +484,182 @@ class MainDesign(context: Context) : Design<MainDesign.Request>(context) {
         was
     }
 
+    // ===================== 主页外观（壁纸 / 透明度 / 卡片显示） =====================
+
+    /** 从 UiStore 重新读取外观设置并应用到主页；在主界面每次 onStart 时调用 */
+    suspend fun applyAppearance() {
+        val store = uiStore
+        val wallpaperOn = store.homeWallpaperEnabled && HomeTheme.hasWallpaper(context)
+        val blur = store.homeWallpaperBlur.coerceIn(0, 30)
+        val dim = store.homeWallpaperDim.coerceIn(0, 80)
+        val night = HomeTheme.isNight(context)
+        val amoled = store.amoledBlack && night
+        val alpha = if (wallpaperOn) {
+            (if (night) store.homeCardAlphaDark else store.homeCardAlphaLight).coerceIn(30, 100)
+        } else {
+            100
+        }
+
+        val file = HomeTheme.wallpaperFile(context)
+        val signature = "${file.lastModified()}|${file.length()}|$blur"
+
+        val bitmap = if (wallpaperOn && signature != wallpaperSignature) {
+            withContext(Dispatchers.IO) { decodeWallpaperBitmap(file, blur) }
+        } else {
+            null
+        }
+
+        withContext(Dispatchers.Main) {
+            showSpeedCard = store.homeShowSpeed
+            showModeTrafficCard = store.homeShowModeTraffic
+            showNodeCard = store.homeShowNode
+            showSubscriptionCard = store.homeShowSubscription
+            showIpCard = store.homeShowIp
+            showLatencyCard = store.homeShowLatency
+
+            wallpaperActive = wallpaperOn
+            amoledActive = amoled
+            cardAlphaPercent = alpha
+
+            if (wallpaperOn) {
+                if (bitmap != null) {
+                    binding.wallpaperView.setImageBitmap(bitmap)
+                    wallpaperSignature = signature
+                }
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    applyWallpaperBlur(blur)
+                }
+                binding.wallpaperView.visibility = View.VISIBLE
+                binding.wallpaperDim.visibility = View.VISIBLE
+                binding.wallpaperDim.alpha = dim / 100f
+            } else {
+                binding.wallpaperView.visibility = View.GONE
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    clearWallpaperBlur()
+                }
+                binding.wallpaperView.setImageDrawable(null)
+                binding.wallpaperDim.visibility = View.GONE
+                wallpaperSignature = ""
+            }
+
+            applyCardOrder()
+            statusStyle = null
+            applyStatusStyle(connected)
+            applyCardBackgrounds()
+            updateCardVisibility()
+            renderNode()
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.S)
+    private fun applyWallpaperBlur(blurDp: Int) {
+        val radius = blurDp * context.resources.displayMetrics.density
+
+        if (blurDp > 0 && radius > 0f) {
+            binding.wallpaperView.setRenderEffect(
+                RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP)
+            )
+        } else {
+            binding.wallpaperView.setRenderEffect(null)
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.S)
+    private fun clearWallpaperBlur() {
+        binding.wallpaperView.setRenderEffect(null)
+    }
+
+    /** 解码壁纸并按需降采样；Android 11 及以下没有 RenderEffect，用低分辨率解码模拟模糊 */
+    private fun decodeWallpaperBitmap(file: File, blurDp: Int): Bitmap? {
+        return try {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+
+            BitmapFactory.decodeFile(file.absolutePath, bounds)
+
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+
+            var target = 1600
+
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && blurDp > 0) {
+                target = (1600 / (1 + blurDp / 4)).coerceAtLeast(240)
+            }
+
+            val maxDimension = maxOf(bounds.outWidth, bounds.outHeight)
+            val sample = (maxDimension / target).coerceAtLeast(1)
+
+            BitmapFactory.decodeFile(
+                file.absolutePath,
+                BitmapFactory.Options().apply { inSampleSize = sample }
+            )
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    private fun currentCardAlpha(): Int {
+        return if (wallpaperActive) (cardAlphaPercent * 255 / 100).coerceIn(0, 255) else 255
+    }
+
+    private fun cardBackground(clickable: Boolean): Drawable {
+        val radius = context.resources.getDimension(R.dimen.dashboard_card_radius)
+        val baseColor = if (amoledActive && !wallpaperActive) Color.BLACK else colorSurface
+        val fill = ColorUtils.setAlphaComponent(baseColor, currentCardAlpha())
+
+        val shape = GradientDrawable().apply {
+            setShape(GradientDrawable.RECTANGLE)
+            cornerRadius = radius
+            setColor(fill)
+
+            if (amoledActive || (wallpaperActive && cardAlphaPercent < 100)) {
+                val strokeWidth = (context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
+
+                setStroke(strokeWidth, 0x1AFFFFFF)
+            }
+        }
+
+        if (!clickable) return shape
+
+        val mask = GradientDrawable().apply {
+            setShape(GradientDrawable.RECTANGLE)
+            cornerRadius = radius
+            setColor(Color.WHITE)
+        }
+
+        return RippleDrawable(
+            ColorStateList.valueOf(ColorUtils.setAlphaComponent(colorPrimary, 0x33)),
+            shape,
+            mask,
+        )
+    }
+
+    private fun applyCardBackgrounds() {
+        listOf(
+            binding.speedCard,
+            binding.modeCard,
+            binding.trafficCard,
+            binding.entryCard,
+            binding.moreCard,
+            binding.ipCard,
+            binding.latencyCard,
+        ).forEach { it.background = cardBackground(clickable = false) }
+
+        listOf(
+            binding.nodeCard,
+            binding.subscriptionCard,
+        ).forEach { it.background = cardBackground(clickable = true) }
+    }
+
+    private fun updateCardVisibility() {
+        binding.speedCard.visibility = if (connected && showSpeedCard) View.VISIBLE else View.GONE
+        binding.modeTrafficRow.visibility = if (connected && showModeTrafficCard) View.VISIBLE else View.GONE
+        binding.nodeCard.visibility = if (connected && showNodeCard && nodeInfo != null) View.VISIBLE else View.GONE
+        binding.subscriptionCard.visibility = if (showSubscriptionCard && hasSubscription) View.VISIBLE else View.GONE
+        binding.ipCard.visibility = if (connected && showIpCard) View.VISIBLE else View.GONE
+        binding.latencyCard.visibility = if (connected && showLatencyCard) View.VISIBLE else View.GONE
+
+    }
+
     // ===================== 当前节点卡片 =====================
 
     suspend fun setNodeInfo(info: NodeInfo?) {
@@ -383,9 +671,8 @@ class MainDesign(context: Context) : Design<MainDesign.Request>(context) {
 
     private fun renderNode() {
         val info = nodeInfo
-        val visible = connected && info != null
 
-        binding.nodeCard.visibility = if (visible) View.VISIBLE else View.GONE
+        updateCardVisibility()
 
         if (info != null) {
             binding.nodeName.text = info.title
@@ -394,9 +681,13 @@ class MainDesign(context: Context) : Design<MainDesign.Request>(context) {
         }
 
         if (nodeOptimizing) {
-            binding.nodeDetail.text = context.getString(R.string.dashboard_node_optimizing)
+            binding.nodeDetail.text = if (nodeOptimizeBest > 0) {
+                context.getString(R.string.dashboard_node_optimizing_best, nodeOptimizeBest)
+            } else {
+                context.getString(R.string.dashboard_node_optimizing)
+            }
         } else if (info != null) {
-            binding.nodeDetail.text = if (info.delay > 0) {
+            binding.nodeDetail.text = if (info.delay in 1..Short.MAX_VALUE) {
                 context.getString(R.string.dashboard_node_detail, info.group, info.delay)
             } else {
                 info.group
@@ -415,8 +706,18 @@ class MainDesign(context: Context) : Design<MainDesign.Request>(context) {
             false
         } else {
             nodeOptimizing = true
+            nodeOptimizeBest = 0
             renderNode()
             true
+        }
+    }
+
+    /** 测速过程中实时显示当前测到的最快延迟 */
+    suspend fun updateNodeOptimizeBest(delay: Int) {
+        withContext(Dispatchers.Main) {
+            if (!nodeOptimizing) return@withContext
+            nodeOptimizeBest = delay
+            renderNode()
         }
     }
 
@@ -496,30 +797,39 @@ class MainDesign(context: Context) : Design<MainDesign.Request>(context) {
                 binding.latencyRefresh.alpha = 0.4f
             }
 
-            val results = latencyTargets.map { (_, url) ->
-                async(Dispatchers.IO) { probeLatency(url) }
-            }.awaitAll()
+            // 每个目标独立探测，谁先回来先刷新谁（不再等最慢的那个）
+            coroutineScope {
+                latencyTargets.forEachIndexed { index, (_, url) ->
+                    launch(Dispatchers.IO) {
+                        val ms = probeLatency(url)
+
+                        withContext(Dispatchers.Main) {
+                            if (token != latencyToken) return@withContext
+
+                            val v = rows[index]
+
+                            when (ms) {
+                                -1L -> {
+                                    v.text = context.getString(R.string.dashboard_latency_timeout)
+                                    v.setTextColor(latencyErrorColor)
+                                }
+                                -2L -> {
+                                    v.text = context.getString(R.string.dashboard_latency_failed)
+                                    v.setTextColor(latencyErrorColor)
+                                }
+                                else -> {
+                                    v.text = context.getString(R.string.dashboard_latency_ms, ms)
+                                    v.setTextColor(stoppedTitleColors)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
 
             withContext(Dispatchers.Main) {
                 if (token != latencyToken) return@withContext
 
-                val normal = stoppedTitleColors
-                rows.forEachIndexed { index, v ->
-                    when (val ms = results[index]) {
-                        -1L -> {
-                            v.text = context.getString(R.string.dashboard_latency_timeout)
-                            v.setTextColor(latencyErrorColor)
-                        }
-                        -2L -> {
-                            v.text = context.getString(R.string.dashboard_latency_failed)
-                            v.setTextColor(latencyErrorColor)
-                        }
-                        else -> {
-                            v.text = context.getString(R.string.dashboard_latency_ms, ms)
-                            v.setTextColor(normal)
-                        }
-                    }
-                }
                 binding.latencyRefresh.isEnabled = true
                 binding.latencyRefresh.alpha = 1f
                 latencyRunning = false
@@ -586,8 +896,8 @@ class MainDesign(context: Context) : Design<MainDesign.Request>(context) {
 
         return try {
             connection = (URL(url).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 5000
-                readTimeout = 5000
+                connectTimeout = 3000
+                readTimeout = 3000
                 instanceFollowRedirects = false
                 requestMethod = "GET"
                 useCaches = false

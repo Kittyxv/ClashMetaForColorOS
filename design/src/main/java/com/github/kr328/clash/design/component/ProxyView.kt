@@ -171,6 +171,8 @@ class ProxyView(
             val x = width - state.config.layoutPadding - state.config.contentPadding - delayWidth
             val y = height / 2f - textOffset
 
+            paint.color = state.delayTextColor
+
             drawText(state.delayText, 0, delayCount, x, y, paint)
         }
 
@@ -179,6 +181,8 @@ class ProxyView(
             val x = state.config.layoutPadding + state.config.contentPadding
             val y = state.config.layoutPadding +
                     (height - state.config.layoutPadding * 2) / 3f - textOffset
+
+            paint.color = state.controls
 
             drawText(state.title, 0, titleCount, x, y, paint)
         }

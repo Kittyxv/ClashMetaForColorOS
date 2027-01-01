@@ -305,3 +305,41 @@ powershell -NoProfile -ExecutionPolicy Bypass -File D:\桌面\CE\build-offline.p
 - **流体云显示当前节点**：
   - `ServiceStore.fluidCloudShowNode`（`fluid_cloud_show_node`，默认开），设置 → 流体云「显示当前节点」开关（连接中禁用）。
   - `FluidCloudModule` 每 2s 查询一次主 Selector 组当前节点（`ProxySort.Default`），展开卡副标题变成「节点：xxx · 已转发 xx」（关闭流量显示时只有「节点：xxx」）；缓存避免每秒序列化分组；胶囊短文案不变。
+
+### 2027-01-01 FlClash 式「秒测速」（测试包）
+
+- **内核新增单节点测速**：`core/src/main/golang/native/tunnel/connectivity.go` 新增 `ProxyDelay(name, url, timeoutMs)`（`p.URLTest(ctx, url, nil)`，结果写回节点延迟历史），通过 `tunnel.go` 的 `//export proxyDelay`、`main.c` 的 `nativeProxyDelay`、`Bridge.nativeProxyDelay`、`Clash.proxyDelay` 暴露到 Kotlin，并在 `IClashManager` / `ClashManager` 增加 `suspend fun proxyDelay(name, url, timeoutMs): Int`（-1 表示失败/超时）。
+- **主页「测速并切最快」**（`MainActivity.pickFastestNode`）：不再等整组 `healthCheck` 全部结束，改为对主 Selector 组的每个叶子节点并发调用 `proxyDelay`（并发 12、单节点超时 1.5s），结果经 `Channel` 流式汇总；拿到可用结果后稳定 500ms 无更快者立即 `patchSelector` 切换，整体最多等 3s；过程中卡片副标题实时显示「正在测速… 最快 xx ms」。同时修复延迟哨兵值 65535 被当成有效延迟显示/参与比较的问题。
+- **代理页测速**（`ProxyActivity.testGroupDelay`）：同样改为逐节点并发 `proxyDelay`（并发 12、单节点超时 2s），测速期间每 220ms 调用 `reloadGroup(keepTesting = true)` 把已返回的延迟渐进刷进列表，全部完成后 `keepTesting = false` 收尾；`ProxyDesign.updateGroup` 新增 `keepTesting` 参数。
+- **主页网络连通性**：Google / GitHub / YouTube / X 四行改为各自探测、谁先回来先刷新，单目标超时由 5s 缩到 3s，不必等最慢的那一个。
+
+### 2027-01-01 代理页单节点测速 + 超时显示（测试包）
+
+- **长按节点单测**：`ProxyAdapter` 增加 `longClicked` 回调，`ProxyDesign` 发 `Request.UrlTestSingle(index, name)` 并 Toast「正在测速 xxx…」；`ProxyActivity.testSingleProxy` 调用 `proxyDelay(name, "", 2000)` 后局部刷新该组。
+- **超时显示**：Go `convertProxies` 区分「测过但失败」（`delay = -1`）与「从未测过」（`65535`），`ProxySort.Delay` 排序把 -1 也排到最后（`sortDelay`）；`ProxyViewState` 对 `-1` 显示 `proxy_timeout`（超时）并用错误色（选中态保持白色前景）；`ProxyView` 画延迟文本前按 `delayTextColor` 设置颜色。新增 design 文案 `proxy_timeout` / `proxy_testing`（4 语言）。
+
+### 2027-01-01 主题中心（参考 FolkPatch 主题功能，测试包）
+
+- **自定义主题色（Android 11+）**：`AccentColor` 新增 `Custom`，`UiStore.customAccentLight/customAccentDark` 存浅/深两色；`colors_fluid.xml` 增加占位色 `fluid_accent_custom_light/dark` 与 `FluidAccentOverlayCustomLight/Dark` 叠层；`RuntimeColorOverride.createLoader` 通过反射调用 Material 的 `ColorResourcesLoaderCreator`（`ResourcesLoader` + 运行时颜色表）把两个颜色资源替换为用户选的颜色，`BaseActivity.installCustomAccentOverride` 在 `applyTo` 前挂到 `resources` 上。设置项在选中「自定义」后展开「浅色模式主题色 / 深色模式主题色」，用自绘 `ColorPickerView`（HSV 方块 + 色相条）取色。
+- **AMOLED 纯黑**：`UiStore.amoledBlack` + `AppThemeAmoled`（windowBackground/colorBackground/colorSurface 纯黑），深色模式时 `BaseActivity.applyDayNight` 在主题色之后叠加；主页卡片用 `cardBackground()` 生成纯黑 + 1px 浅描边，避免黑底上看不出卡片边界；设置项仅深色模式出现。
+- **主页壁纸 + 模糊 + 日夜透明度**：`UiStore` 增加 `homeWallpaperEnabled / homeWallpaperBlur(0-30dp) / homeWallpaperDim(0-80%) / homeCardAlphaLight / homeCardAlphaDark(30-100%)`；`design_main.xml` 最底层加 `wallpaper_view`（centerCrop）与 `wallpaper_dim` 黑色遮罩；`AppSettingsActivity.pickWallpaper/removeWallpaper` 通过 SAF 选图并拷贝到 `filesDir/theme/wallpaper`；`MainDesign.applyAppearance()` 在每次 `fetch()` 读取配置、按需解码（长边 ≤1600 降采样）、API 31+ 用 `RenderEffect` 高斯模糊、低版本用低分辨率解码近似模糊；卡片底色统一由 `cardBackground()` 生成（壁纸开启时按浅/深色透明度给 colorSurface 加 alpha + 1px 淡描边），运行中的状态卡渐变也按透明度缩放。
+- **主页卡片显示 / 隐藏**：`UiStore.homeShowSpeed / homeShowModeTraffic / homeShowNode / homeShowSubscription / homeShowIp / homeShowLatency`（默认全开）；`MainDesign.updateCardVisibility()` 统一管理 speedCard、modeTrafficRow（新增 id）、nodeCard、subscriptionCard、ipCard、latencyCard 的可见性（移除布局里的 clashRunning 绑定）；设置新增「主页卡片显示」分类。
+- **设置 UI**：新增 `preference/Slider.kt` + `preference_slider.xml`（带图标 / 标题 / 数值说明的 SeekBar 设置项）、`dialog_color_picker.xml`、`ColorPickerDialog.kt`、`bg_color_preview.xml`、`ic_dashboard_wallpaper.xml`；`AppSettingsDesign` 增加「主页外观」「主页卡片显示」两个分类与自定义颜色项；`AppSettingsActivity` 增加 `PickWallpaper` / `RemoveWallpaper` 请求；`app/proguard-rules.pro` 保留 Material 颜色表生成器类（反射调用）。
+
+### 2027-01-01 主题外观独立成页 + 滑条修复 + 主页长按排序（测试包）
+
+- **主题外观独立大类**：`SettingsDesign` 新增 `Request.StartTheme`，`design_settings.xml` 顶部新增独立分组卡片「主题外观」（`theme_group`，图标 ic_fluid_palette）；新增 `ThemeDesign` + `ThemeActivity`（Manifest 注册，label=@string/theme_appearance），把深色模式、主题色 / 自定义双色、AMOLED、主页壁纸与四个滑条、主页卡片显示开关、卡片顺序入口全部迁到这里；`AppSettingsDesign` / `AppSettingsActivity` 只保留行为、服务（流体云）、备份恢复，移除了 PickWallpaper/RemoveWallpaper 及相关代码。
+- **滑条滑块被吞一半**：`preference_slider.xml` 的 SeekBar 改为 `paddingStart/End = 14dp` + `clipToPadding=false`，拉到最小 / 最大时滑块完整显示。
+- **主页长按自定义卡片位置**：新增 `model/HomeCard.kt`（8 张可排序卡片：speed / node / mode_traffic / subscription / entry / more / ip / latency，默认顺序与原布局一致，`parse/encode` 容错补齐）；`UiStore.homeCardOrder` 保存逗号分隔顺序；`dialog/CardOrderDialog.kt`（RecyclerView + ItemTouchHelper 拖动排序，支持恢复默认，`item_card_order.xml` + `ic_dashboard_drag`）；`ThemeDesign` 的「主页卡片顺序」与 `MainDesign` 长按任意卡片（含入口 / 更多里的每一行）都打开该对话框；`MainDesign.applyCardOrder()` 按顺序重排 `dashboard_content` 里的卡片（header 与 status 固定在前两位，重排期间临时关闭 layoutTransition 防闪烁），`applyAppearance()` 每次刷新时同步顺序。
+
+### 2027-01-01 主页卡片长按直接拖动排序（测试包）
+
+- 长按主页任意卡片（含当前节点 / 订阅 / IP / 连通性 / 模式与流量行 / 入口与更多里的每一行）不再弹对话框，而是直接把卡片「拿起来」跟随手指拖动，松手即保存顺序；顶部标题与状态卡固定不可拖动。
+- 拖动过程中：卡片轻微放大 / 抬起阴影；越过相邻卡片中心即交换逻辑顺序并让其余卡片平滑让位（基于槽位 top + 高度 + 外边距计算，`applySlotTranslations`）；拖到屏幕上下边缘 72dp 内自动滚动（`dragAutoScroll`）；松手后被拖卡片动画归位并落位（`completeDragOrder` 重排视图、写入 `UiStore.homeCardOrder`）。
+- 拖拽不改动视图层级，只在松手后重排，避免触摸目标被移除导致手势中断；拖动 / 归位期间 `applyCardOrder()` 暂缓、`updateCardVisibility()` 会重算槽位。
+- 布局 `ScrollView` 新增 `@+id/scroll_root`；设置 → 主题外观里的「主页卡片顺序」拖动对话框仍保留作为备用入口；相关说明文案 4 语言同步更新。
+
+### 2027-01-01 长按拖动改为系统拖放框架 + 首次启动免责声明（测试包）
+
+- **主页卡片拖动重写**：之前基于 OnTouchListener 的手持跟随在真机上长按后收不到后续 MOVE（卡片只抬起不动）。改为使用系统拖放框架：`startDragAndDrop` + 自定义 `CardShadowBuilder`（阴影与原卡片同大、抓取点对齐手指）+ `dashboardContent.setOnDragListener` 接收 `ACTION_DRAG_LOCATION / DROP / DRAG_ENDED`。拖动时原卡片 `alpha=0` 占位，阴影跟手；`updateDragHover` 按阴影中心与相邻槽位中心比较交换顺序，`applySlotTranslations` 让其余卡片平移动画让位；上下边缘 72dp 自动滚动（`dragAutoScroll` + `refreshDragHover`）；松手后卡片从阴影位置动画归位，`completeDragOrder` 重排视图并写入 `UiStore.homeCardOrder`。不再依赖触摸事件连续投递，避免了 ScrollView 拦截/触摸目标丢失导致拖不动的问题。
+- **首次启动免责声明**：`UiStore.disclaimerAccepted`（`disclaimer_accepted`）；`MainActivity.main()` 开头 `ensureDisclaimerAccepted()` 弹 `MaterialAlertDialogBuilder`（不可取消、不可点外部关闭），长文说明开源性质（GPL-3.0）、不提供节点/订阅/服务器、遵守当地法律、风险自担、与 OPPO/Clash 无关联；「同意并继续」写入标记并进入主页，「不同意并退出」直接 `finish()`。文案 4 语言（values / zh / zh-rTW / zh-rHK）。
